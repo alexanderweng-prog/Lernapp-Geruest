@@ -16,9 +16,9 @@ window.LERNINHALT = {
   "fach": "",
   "stufe": "",
   "maskottchen": {
-    "name": "Maskottchen",
+    "name": "Herr Weng",
     "bild": "bilder/maskottchen.png",
-    "begruessung": "Hoi! Hier entsteht eine neue Lern-App. Die Lehrperson fügt die Kapitel bald ein.",
+    "begruessung": "Hoi! Ich bin Herr Weng. Hier entsteht eine neue Lern-App, die Kapitel kommen bald.",
     "lob": [
       "Super gemacht!",
       "Genau richtig!",
