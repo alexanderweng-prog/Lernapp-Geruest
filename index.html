@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lernapp</title>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <header class="topbar">
@@ -52,16 +52,15 @@
     </form>
   </dialog>
 
-  <script src="inhalt/thema.js?v=11"></script>
-  <script src="gemeinsam.js?v=11"></script>
-  <script src="spiel.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="inhalt/thema.js?v=12"></script>
+  <script src="gemeinsam.js?v=12"></script>
+  <script src="spiel.js?v=12"></script>
+  <script src="app.js?v=12"></script>
   <script>
     // Prüft, ob alle Programmdateien zur gleichen Version gehören
     (function () {
-      var v = "11";
+      var v = "12";
       var ok = window.Lernapp && window.Lernapp.version === v &&
-               window.LernEditor && window.LernEditor.version === v &&
                window.LernSpiel && window.LernSpiel.version === v &&
                window.LernappVersion === v;
       if (ok) return;
