@@ -1,5 +1,7 @@
 # Lern-App-Gerüst
 
+Online: https://alexanderweng-prog.github.io/Lernapp-Geruest/
+
 Leeres Gerüst einer Lern- und Spiele-App, aufgebaut wie die MuI-Lernapp, aber ohne Thema, Fach und Figuren.
 Für eine neue Lern-App: dieses Repo kopieren (GitHub: «Use this template» oder neues Repo und Dateien hochladen),
 dann in `inhalt/thema.js` Titel, Fach, Stufe und Maskottchen setzen und das Kapitel `platzhalter` ersetzen.
@@ -67,7 +69,7 @@ Er hält Schülerinnen und Schüler aus dem Lehrerbereich fern, ist aber kein Ho
 
 ## Online-Version und neues Material verteilen
 
-Die veröffentlichte Version wird aus dem Branch `main` erstellt, sobald das Repo mit einem Hoster verbunden ist (z. B. Vercel oder GitHub Pages). Beim Gerüst ist noch nichts verbunden.
+Online: https://alexanderweng-prog.github.io/Lernapp-Geruest/ – GitHub Pages baut die Seite bei jedem Push auf `main` neu (1–2 Minuten).
 Neues Material kommt nur über Planungs-App und Workflow (siehe oben) in den Branch `main`, Ordner `inhalt`
 über «Add file → Upload files» hochladen und bestätigen. Nach etwa einer Minute ist die Seite aktualisiert,
 die Schülerinnen und Schüler laden die Seite neu.
