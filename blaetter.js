@@ -1,12 +1,12 @@
 /* Digitale Arbeitsblätter (Lernkontrolle). Erscheinen nur, wenn die App mit Klassencode geöffnet wurde.
    Aufgaben kommen ohne Lösungen aus Supabase; erstellt und ausgewertet werden sie in der Planungs-App.
-   Abgabe: Antworten, je nach Blatt mit Nummer aus der Klassenliste (nie ein Name), Datum. */
+   Abgabe: nur die Antworten und das Datum, immer anonym (kein Name, keine Nummer). */
 (() => {
   "use strict";
   const V = "14";
   const A = () => window.LernAuswertung;
   const L = () => window.Lernapp;
-  const K_ENTWURF = "lernapp.blatt.entwurf.", K_FERTIG = "lernapp.blatt.fertig", K_NUMMER = "lernapp.blatt.nummer";
+  const K_ENTWURF = "lernapp.blatt.entwurf.", K_FERTIG = "lernapp.blatt.fertig";
   const lies = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
   const schreib = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* gesperrt */ } };
 
@@ -62,7 +62,6 @@
     const sichern = () => schreib(entwurfKey, antworten);
     const fertig = lies(K_FERTIG, {})[b.id + ":" + b.version];
 
-    const nummerFeld = b.modus === "nummer" ? h("input", { type: "number", min: "1", max: "60", inputmode: "numeric", id: "blatt-nr", class: "blatt-nr", value: lies(K_NUMMER, {})[A().code()] || "" }) : null;
     const meldung = h("p", { class: "lp-meldung", role: "alert" });
 
     const knoten = b.aufgaben.map((a, i) => h("article", { class: "card" },
@@ -72,17 +71,11 @@
 
     const abgeben = h("button", { class: "btn btn-primary", type: "button", onclick: async () => {
       meldung.textContent = "";
-      let n = null;
-      if (nummerFeld) {
-        n = parseInt(nummerFeld.value, 10);
-        if (!(n >= 1 && n <= 60)) { meldung.textContent = "Gib deine Nummer aus der Klassenliste ein (1–60)."; nummerFeld.focus(); return; }
-        const m = lies(K_NUMMER, {}); m[A().code()] = n; schreib(K_NUMMER, m);
-      }
       const leer = antworten.filter(x => x == null).length;
       if (!confirm(leer ? `${leer} ${leer === 1 ? "Aufgabe ist" : "Aufgaben sind"} noch leer. Trotzdem abgeben?` : "Arbeitsblatt abgeben? Danach kannst du nichts mehr ändern.")) return;
       abgeben.disabled = true; abgeben.textContent = "Wird gesendet …";
       try {
-        const r = await rpc("lernapp_abgeben", { b: b.id, c: A().code(), n, a: antworten });
+        const r = await rpc("lernapp_abgeben", { b: b.id, c: A().code(), a: antworten });
         const f = lies(K_FERTIG, {}); f[b.id + ":" + b.version] = 1; schreib(K_FERTIG, f);
         schreib(entwurfKey, null);
         resultat(b, antworten, r && r.loesungen, ctx);
@@ -98,10 +91,7 @@
         h("span", { class: "muted" }, "Arbeitsblatt")),
       h("h1", {}, b.titel),
       fertig ? h("p", { class: "card muted" }, "Du hast dieses Arbeitsblatt schon abgegeben. Gibst du es nochmals ab, sieht deine Lehrperson beide Abgaben.") : null,
-      nummerFeld ? h("div", { class: "card" },
-        h("label", { for: "blatt-nr" }, h("strong", {}, "Deine Nummer aus der Klassenliste")),
-        nummerFeld,
-        h("p", { class: "muted" }, "Nur die Nummer, keinen Namen.")) : null,
+      h("p", { class: "muted" }, "Anonym: Deine Lehrperson sieht nur, wie die Klasse pro Aufgabe abgeschnitten hat."),
       knoten,
       b.aufgaben.some(a => a.typ === "offen") ? h("p", { class: "muted" }, "Schreibe in den Antworten keine Namen.") : null,
       meldung,

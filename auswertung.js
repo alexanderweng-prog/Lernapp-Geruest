@@ -60,7 +60,7 @@
     if (!aktiv() || document.getElementById("auswertung-hinweis")) return;
     const p = document.createElement("p");
     p.id = "auswertung-hinweis"; p.className = "muted auswertung-hinweis";
-    p.textContent = "Antworten in Üben, Spielen und Probetest werden anonym für die Klasse ausgewertet (ohne Namen), damit der Unterricht angepasst werden kann. Arbeitsblätter gibst du bei deiner Lehrperson ab.";
+    p.textContent = "Deine Antworten werden anonym für die Klasse ausgewertet (ohne Namen), damit der Unterricht angepasst werden kann.";
     document.body.append(p);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hinweis); else hinweis();
