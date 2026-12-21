@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lernapp</title>
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <header class="topbar">
@@ -52,19 +52,21 @@
     </form>
   </dialog>
 
-  <script src="inhalt/thema.js?v=13"></script>
-  <script src="gemeinsam.js?v=13"></script>
-  <script src="spiel.js?v=13"></script>
-  <script src="auswertung.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="inhalt/thema.js?v=14"></script>
+  <script src="gemeinsam.js?v=14"></script>
+  <script src="spiel.js?v=14"></script>
+  <script src="auswertung.js?v=14"></script>
+  <script src="blaetter.js?v=14"></script>
+  <script src="app.js?v=14"></script>
   <script>
     // Prüft, ob alle Programmdateien zur gleichen Version gehören
     (function () {
-      var v = "13";
+      var v = "14";
       var ok = window.Lernapp && window.Lernapp.version === v &&
                window.LernSpiel && window.LernSpiel.version === v &&
                window.LernappVersion === v &&
-               window.LernAuswertung && window.LernAuswertung.version === v;
+               window.LernAuswertung && window.LernAuswertung.version === v &&
+               window.LernBlaetter && window.LernBlaetter.version === v;
       if (ok) return;
       var d = document.createElement("div");
       d.className = "hinweis-box versions-hinweis";

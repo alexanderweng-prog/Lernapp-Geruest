@@ -62,6 +62,10 @@ Wird die App mit einem Klassencode geöffnet (`…/?klasse=CODE`), meldet sie pr
 - Code: `auswertung.js`. Ziel ist eine Supabase-Datenbank; der eingetragene öffentliche Schlüssel erlaubt nur das Einfügen mit einem aktiven Klassencode, kein Lesen.
 - Klassencodes erstellt und auswertet die Lehrperson in der Planungs-App (Klasse → «Lern-App-Auswertung»).
 
+## Digitale Arbeitsblätter (optional)
+
+Mit Klassencode zeigt die Startseite freigegebene Arbeitsblätter (`blaetter.js`). Die Aufgaben kommen ohne Lösungen aus Supabase; abgegeben werden die Antworten und je nach Blatt eine Nummer aus der Klassenliste (nie ein Name). Erstellt, freigegeben und ausgewertet werden die Blätter in der Planungs-App (Lektion → «2 Material» → «Digitales Arbeitsblatt»).
+
 ## Lehrerbereich mit Passwort
 
 Der Bereich «Lehrperson» (Fortschritt löschen) ist mit einem Passwort geschützt.

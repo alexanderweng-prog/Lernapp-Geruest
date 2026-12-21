@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  window.LernappVersion = "13";
+  window.LernappVersion = "14";
 
   const { speicher, h, mischen, pruefeMaterial, parseDatei, herunterladen, K_MATERIAL, passwort } = window.Lernapp;
 
@@ -177,7 +177,8 @@
       alleUebungen ? h("div", { class: "row" },
         h("button", { class: "btn", type: "button", onclick: () => ueben(null) }, `🔀 Gemischt üben (alle ${alleUebungen} Fragen)`)) : null,
       spielKarte,
-      probe));
+      probe,
+      window.LernBlaetter ? window.LernBlaetter.karte({ zeige, startseite, sprechblase }) : null));
   }
 
   // ---------- Theorie ----------
