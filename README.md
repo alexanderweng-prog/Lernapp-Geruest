@@ -55,6 +55,13 @@ Die App selbst hat keinen Editor, keinen KI-Import und kein «Material laden» m
 
 Früher im Browser gespeichertes eigenes Material wird beim nächsten Öffnen entfernt; es gilt nur noch `inhalt/thema.js`.
 
+## Anonyme Auswertung (optional)
+
+Wird die App mit einem Klassencode geöffnet (`…/?klasse=CODE`), meldet sie pro beantwortete Auswahl-, Mehrfach- oder Zuordnungsaufgabe anonym: Klassencode, Kapitel, Aufgabe, richtig/falsch, erster Versuch auf diesem Gerät, Datum. Keine Namen, kein Login, keine Geräte-Kennung. Ohne Code wird nichts gesendet; `?klasse=aus` schaltet das Senden auf einem Gerät ab.
+
+- Code: `auswertung.js`. Ziel ist eine Supabase-Datenbank; der eingetragene öffentliche Schlüssel erlaubt nur das Einfügen mit einem aktiven Klassencode, kein Lesen.
+- Klassencodes erstellt und auswertet die Lehrperson in der Planungs-App (Klasse → «Lern-App-Auswertung»).
+
 ## Lehrerbereich mit Passwort
 
 Der Bereich «Lehrperson» (Fortschritt löschen) ist mit einem Passwort geschützt.

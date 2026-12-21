@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  window.LernappVersion = "12";
+  window.LernappVersion = "13";
 
   const { speicher, h, mischen, pruefeMaterial, parseDatei, herunterladen, K_MATERIAL, passwort } = window.Lernapp;
 
@@ -344,6 +344,7 @@
         }
         w.sperren();
         if (r.richtig) richtigeAnzahl++;
+        window.LernAuswertung && window.LernAuswertung.melden(f, r.richtig, "ueben");
         feedback.replaceChildren(h("div", { class: "feedback " + (r.richtig ? "ok" : "nok") },
           h("strong", {}, r.richtig ? "Richtig! " : "Nicht ganz. "), f.erklaerung || ""));
         blaseBox.replaceChildren(sprechblase(r.richtig ? lob() : trost(), { klein: true, hopp: r.richtig }));
@@ -609,6 +610,7 @@
         pruefen.hidden = true;
         w.sperren();
         sitzung.beantwortet++;
+        window.LernAuswertung && window.LernAuswertung.melden(f, r.richtig, "spielen");
         let lohn = null;
         if (r.richtig) {
           sitzung.richtig++; sitzung.energie++;
@@ -932,7 +934,7 @@
 
   function probetestStart() {
     const pt = M.probetest;
-    const widgets = pt.fragen.map(f => frageWidget(f, { sofortFeedback: false }));
+    const widgets = pt.fragen.map(f => Object.assign(frageWidget(f, { sofortFeedback: false }), { frage: f }));
     const max = widgets.reduce((s, w) => s + w.max, 0);
     let rest = (pt.minuten || 15) * 60;
     const timer = h("span", { class: "timer", role: "timer", "aria-live": "off" });
@@ -986,6 +988,7 @@
 
   function resultat(widgets, max) {
     const punkte = widgets.reduce((s, w) => s + w.auswerten().punkte, 0);
+    if (window.LernAuswertung) widgets.forEach(w => w.frage && window.LernAuswertung.melden(w.frage, w.auswerten().richtig, "probetest"));
     const n = note(Math.floor(punkte), max);
     fortschritt.tests.push({ punkte, max, note: n, datum: new Date().toISOString() });
     fortschritt.tests = fortschritt.tests.slice(-20);

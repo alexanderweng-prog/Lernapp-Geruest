@@ -394,3 +394,5 @@ dialog::backdrop { background: rgba(10, 15, 30, .5); }
 .repetition .grid { margin-top: 12px; }
 .rep-wahl { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: .95em; cursor: pointer; }
 .rep-wahl input { width: 20px; height: 20px; }
+
+.auswertung-hinweis{font-size:13px;text-align:center;margin:24px auto 16px;max-width:640px;padding:0 16px}
