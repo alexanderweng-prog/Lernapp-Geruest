@@ -5,7 +5,7 @@ Online: https://alexanderweng-prog.github.io/Lernapp-Geruest/
 Leeres Gerüst einer Lern- und Spiele-App, aufgebaut wie die MuI-Lernapp, aber ohne Thema, Fach und Figuren.
 Für eine neue Lern-App: dieses Repo kopieren (GitHub: «Use this template» oder neues Repo und Dateien hochladen),
 dann in `inhalt/thema.js` Titel, Fach, Stufe und Maskottchen setzen und das Kapitel `platzhalter` ersetzen.
-Im Workflow kommen die Kapitel über die Planungs-App (Lern-App-Pakete) und `/workflow-app-sync`.
+Die Kapitel kommen über die Planungs-App (Supabase, nur mit Klassenlink).
 
 ## Starten
 
@@ -45,15 +45,11 @@ Im Material: `"bereich": "repetition"` beim Kapitel. Der Workflow setzt ihn nach
 Sortieraufgaben mit `"kapitel": "<id>"` folgen der Wahl ihres Kapitels, ohne `kapitel` sind sie immer dabei.
 Der Fortschritt hängt an Fach und Stufe. Neue Kapitel löschen ihn nicht mehr; ein alter Stand wird beim ersten Öffnen übernommen.
 
-## Inhalte ändern: nur über Planungs-App und Workflow
+## Inhalte ändern: nur über die Planungs-App
 
-Die App selbst hat keinen Editor, keinen KI-Import und kein «Material laden» mehr. Inhalte ändern sich nur so:
-1. In der Planungs-App (Lektion → Veröffentlichen → Lern-App) ein Paket erstellen und freigeben,
-   oder in einer Claude-Code-Sitzung mit dem Repo «Workflow» (Skills `/workflow-feedback`, `/workflow-pruefung`).
-2. `/workflow-app-sync` bzw. `werkzeuge/lektion.mjs` im Repo «Workflow» prüft das Paket und schreibt es in `inhalt/thema.js`.
-3. Push auf `main`, die Online-Version aktualisiert sich.
+Die App hat keinen Editor. Alle Inhalte (Lernkarten, Übungen, Sortieraufgaben, Arbeitsblätter, «aktuell» oder «Repetition» pro Kapitel) gibt die Lehrperson in der Planungs-App frei. Sie kommen über Supabase und gelten nur für Geräte, die den Link der Klasse (`?klasse=CODE`) geöffnet haben. Jede Klasse sieht nur ihre eigenen Inhalte.
 
-Früher im Browser gespeichertes eigenes Material wird beim nächsten Öffnen entfernt; es gilt nur noch `inhalt/thema.js`.
+`inhalt/thema.js` bleibt das leere Gerüst (Maskottchen, Spiele-Einstellungen, Platzhalter-Kapitel). Ohne Klassenlink zeigt die App nur dieses Gerüst und einen Hinweis, den Link der Klasse zu öffnen.
 
 ## Anonyme Auswertung (optional)
 
@@ -66,9 +62,9 @@ Wird die App mit einem Klassencode geöffnet (`…/?klasse=CODE`), meldet sie pr
 
 Mit Klassencode zeigt die Startseite freigegebene Arbeitsblätter (`blaetter.js`). Die Aufgaben kommen ohne Lösungen aus Supabase; abgegeben werden nur die Antworten, immer anonym (kein Name, keine Nummer). Erstellt, freigegeben und ausgewertet werden die Blätter in der Planungs-App (Lektion → «2 Material» → «Digitales Arbeitsblatt»).
 
-## Lern-App-Inhalte aus der Planungs-App (optional)
+## Lern-App-Inhalte aus der Planungs-App
 
-Mit Klassencode lädt `inhalte.js` die Lernkarten, Übungen und Sortieraufgaben, die in der Planungs-App vor einer Lektion freigegeben wurden (Supabase, Funktion `lernapp_inhalte_liste`), und fügt sie zu `inhalt/thema.js` hinzu: Kapitel nach id, Karten nach Titel, Fragen nach Text, ohne Doppel. Fehlerhafte Inhalte einer Lektion werden ausgelassen. Der zuletzt geladene Stand bleibt im Browser und gilt auch offline. Ohne Klassencode zeigt die App nur `inhalt/thema.js`.
+`inhalte.js` lädt mit Klassencode über die Supabase-Funktion `lernapp_stand` den Titel der Klasse, die freigegebenen Inhalte aller Lektionen und den Bereich pro Kapitel, und fügt sie zum Gerüst hinzu: Kapitel nach id, Karten nach Titel, Fragen nach Text, ohne Doppel. Fehlerhafte Inhalte einer Lektion werden ausgelassen. Der zuletzt geladene Stand bleibt im Browser und gilt auch offline oder wenn Supabase pausiert. Der Titel der Klasse wird nur angezeigt; der gespeicherte Lernfortschritt hängt weiter an `titel`/`fach` in `thema.js`.
 
 ## Lehrerbereich mit Passwort
 
@@ -82,22 +78,14 @@ Grenzen: Die App läuft ganz im Browser. Wer sich mit Webentwicklung auskennt, k
 Er hält Schülerinnen und Schüler aus dem Lehrerbereich fern, ist aber kein Hochsicherheitsschutz.
 Änderungen im Lehrerbereich betreffen ohnehin nur den eigenen Browser, nie die veröffentlichte Version.
 
-## Online-Version und neues Material verteilen
+## Online-Version
 
-Online: https://alexanderweng-prog.github.io/Lernapp-Geruest/ – GitHub Pages baut die Seite bei jedem Push auf `main` neu (1–2 Minuten).
-Neues Material kommt nur über Planungs-App und Workflow (siehe oben) in den Branch `main`, Ordner `inhalt`
-über «Add file → Upload files» hochladen und bestätigen. Nach etwa einer Minute ist die Seite aktualisiert,
-die Schülerinnen und Schüler laden die Seite neu.
+Online: https://alexanderweng-prog.github.io/Lernapp-Geruest/ – GitHub Pages baut die Seite bei jedem Push auf `main` neu (1–2 Minuten). Pushes braucht es nur noch für Änderungen am Programm, nicht für Inhalte.
 
-## Material austauschen
+## Aufbau der Inhalte
 
-Alle Inhalte stehen in **`inhalt/thema.js`**. Die übrigen Dateien bleiben unverändert.
-
-### Direkt in der Datei (nur über den Workflow)
-
-`inhalt/thema.js` wird nur vom Workflow geschrieben (`werkzeuge/lektion.mjs` im Repo «Workflow»), nicht von Hand.
-
-### Aufbau
+Das Format gilt für das Gerüst in `inhalt/thema.js` und für die Inhalte aus Supabase (dort pro Lektion `kapitel`, `uebungen`, `sortieren`).
+Einen Probetest gibt es zurzeit nur, wenn er in `thema.js` steht; über die Planungs-App lässt er sich noch nicht freigeben.
 
 ```
 titel, fach, stufe

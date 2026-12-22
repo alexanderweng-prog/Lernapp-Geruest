@@ -1,10 +1,11 @@
 /* Lern-App-Inhalte aus der Planungs-App (über Supabase), nur mit Klassencode.
    Wird vor app.js geladen: Der zuletzt geladene Stand wird sofort eingebaut, der aktuelle im Hintergrund geholt.
-   Inhalt pro Lektion: { kapitel: {id, titel, icon, karten}, uebungen: [...], sortieren: [...] }.
+   Inhalt pro Lektion: { kapitel: {id, titel, icon, karten}, uebungen: [...], sortieren: [...] }; dazu pro Kapitel «aktuell» oder «repetition».
+   Ohne Klassenlink zeigt die App nur inhalt/thema.js (das leere Gerüst) und einen Hinweis.
    Zusammenführen wie im Workflow (lektion.mjs): Kapitel nach id, Karten nach Titel, Fragen nach Text, ohne Doppel. */
 (() => {
   "use strict";
-  const V = "15";
+  const V = "16";
   const A = window.LernAuswertung;
   const M = window.LERNINHALT;
   if (!M || !A) { window.LernInhalte = { version: V }; return; }
@@ -15,7 +16,9 @@
   const norm = (s) => String(s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
   const ID_RE = /^[a-z0-9-]{1,60}$/;
 
-  function einbauen(zeilen) {
+  // Titel der Klasse nur zur Anzeige (M.titel bleibt: daran hängt der gespeicherte Lernfortschritt)
+  const titelSetzen = (t) => { const x = String(t || "").trim().slice(0, 60); if (x) M.klassenTitel = x; else delete M.klassenTitel; };
+  function einbauen(zeilen, bereiche) {
     const m = JSON.parse(JSON.stringify(BASIS));
     let neu = 0;
     for (const z of zeilen || []) {
@@ -42,24 +45,31 @@
       m.uebungen = m.uebungen.filter(u => u.kapitel !== "platzhalter");
       m.sortieren = m.sortieren.filter(s => s.kapitel !== "platzhalter");
     }
+    // Aktuell / Repetition pro Kapitel, wie in der Planungs-App eingestellt
+    for (const k of m.kapitel) { const b = bereiche && bereiche[k.id]; if (b === "repetition") k.bereich = "repetition"; else if (b === "aktuell") delete k.bereich; }
     M.kapitel = m.kapitel; M.uebungen = m.uebungen; M.sortieren = m.sortieren;
     return neu;
   }
 
   const code = A.aktiv() ? A.code() : null;
   if (code) {
-    einbauen(lies(K_CACHE + code, []));
-    fetch(`${A.cfg.url}/rest/v1/rpc/lernapp_inhalte_liste`, { method: "POST", headers: { "Content-Type": "application/json", apikey: A.cfg.schluessel }, body: JSON.stringify({ c: code }) })
-      .then(r => r.ok ? r.json() : null)
-      .then(zeilen => {
-        if (!Array.isArray(zeilen)) return;
-        const alt = JSON.stringify(lies(K_CACHE + code, []));
-        if (JSON.stringify(zeilen) === alt) return;
-        schreib(K_CACHE + code, zeilen);
-        einbauen(zeilen);
+    const alt0 = lies(K_CACHE + code, null);
+    const stand0 = Array.isArray(alt0) ? { inhalte: alt0, kapitel: {} } : alt0 || { inhalte: [], kapitel: {} };
+    titelSetzen(stand0.titel); einbauen(stand0.inhalte, stand0.kapitel);
+    fetch(`${A.cfg.url}/rest/v1/rpc/lernapp_stand`, { method: "POST", headers: { "Content-Type": "application/json", apikey: A.cfg.schluessel }, body: JSON.stringify({ c: code }) })
+      .then(r => r.ok ? r.json() : undefined)
+      .then(stand => {
+        // undefined: Serverfehler oder Supabase pausiert -> zuletzt geladener Stand bleibt
+        // null: Code unbekannt oder Klasse deaktiviert -> nichts zeigen
+        if (stand === null) stand = { inhalte: [], kapitel: {} };
+        if (!stand || !Array.isArray(stand.inhalte)) return;
+        const neu = { titel: typeof stand.titel === "string" ? stand.titel : "", inhalte: stand.inhalte, kapitel: stand.kapitel && typeof stand.kapitel === "object" ? stand.kapitel : {} };
+        if (JSON.stringify(neu) === JSON.stringify(stand0)) return;
+        schreib(K_CACHE + code, neu);
+        titelSetzen(neu.titel); einbauen(neu.inhalte, neu.kapitel);
         if (window.LernappAktualisiert) window.LernappAktualisiert();
       })
       .catch(() => { /* offline: zuletzt geladener Stand bleibt */ });
   }
-  window.LernInhalte = { einbauen, version: V };
+  window.LernInhalte = { einbauen, mitKlasse: !!code, version: V };
 })();

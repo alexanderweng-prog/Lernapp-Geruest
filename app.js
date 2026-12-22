@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  window.LernappVersion = "15";
+  window.LernappVersion = "16";
 
   const { speicher, h, mischen, pruefeMaterial, parseDatei, herunterladen, K_MATERIAL, passwort } = window.Lernapp;
 
@@ -178,11 +178,13 @@
         h("button", { class: "btn", type: "button", onclick: () => ueben(null) }, `🔀 Gemischt üben (alle ${alleUebungen} Fragen)`)) : null,
       spielKarte,
       probe,
-      window.LernBlaetter ? window.LernBlaetter.karte({ zeige, startseite, sprechblase }) : null));
+      window.LernBlaetter ? window.LernBlaetter.karte({ zeige, startseite, sprechblase }) : null,
+      window.LernInhalte && window.LernInhalte.version && !window.LernInhalte.mitKlasse
+        ? h("div", { class: "hinweis-box ohne-klasse" }, "Öffne den Link oder QR-Code deiner Klasse. Dann siehst du hier die Lernkarten, Übungen und Arbeitsblätter deiner Klasse.") : null));
     app.dataset.ansicht = "start";
   }
   // Neue Inhalte aus der Planungs-App: Startseite neu zeichnen, aber nie mitten in einer Übung
-  window.LernappAktualisiert = () => { if (app.dataset.ansicht === "start") { const y = window.scrollY; startseite(); window.scrollTo(0, y); } };
+  window.LernappAktualisiert = () => { try { titelZeigen(); } catch { /* Start noch nicht fertig */ } if (app.dataset.ansicht === "start") { const y = window.scrollY; startseite(); window.scrollTo(0, y); } };
 
   // ---------- Theorie ----------
   function lernen(k, i) {
@@ -1075,8 +1077,8 @@
     return;
   }
   const fehlerStandard = pruefeMaterial(M);
-  document.title = `${M.titel} – Lernapp`;
-  document.getElementById("brand-titel").textContent = M.titel;
+  const titelZeigen = () => { const t = M.klassenTitel || M.titel; document.title = `${t} – Lernapp`; document.getElementById("brand-titel").textContent = t; };
+  titelZeigen();
   document.getElementById("brand-fach").textContent = [M.fach, M.stufe].filter(Boolean).join(" · ");
   if (fehlerStandard.length) {
     zeige(h("div", { class: "hinweis-box" }, h("strong", {}, "Fehler im Material: "), fehlerStandard.join(" ")));
