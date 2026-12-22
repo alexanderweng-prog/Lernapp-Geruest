@@ -3,7 +3,7 @@
    Abgabe: nur die Antworten und das Datum, immer anonym (kein Name, keine Nummer). */
 (() => {
   "use strict";
-  const V = "16";
+  const V = "17";
   const A = () => window.LernAuswertung;
   const L = () => window.Lernapp;
   const K_ENTWURF = "lernapp.blatt.entwurf.", K_FERTIG = "lernapp.blatt.fertig";
@@ -75,7 +75,7 @@
       if (!confirm(leer ? `${leer} ${leer === 1 ? "Aufgabe ist" : "Aufgaben sind"} noch leer. Trotzdem abgeben?` : "Arbeitsblatt abgeben? Danach kannst du nichts mehr ändern.")) return;
       abgeben.disabled = true; abgeben.textContent = "Wird gesendet …";
       try {
-        const r = await rpc("lernapp_abgeben", { b: b.id, c: A().code(), a: antworten });
+        const r = await rpc("lernapp_abgeben", { b: b.id, c: ctx.code || A().code(), a: antworten });
         const f = lies(K_FERTIG, {}); f[b.id + ":" + b.version] = 1; schreib(K_FERTIG, f);
         schreib(entwurfKey, null);
         resultat(b, antworten, r && r.loesungen, ctx);
@@ -169,5 +169,5 @@
     ctx.zeige(h("div", { class: "stack" }, teile));
   }
 
-  window.LernBlaetter = { karte, bewerte, version: V };
+  window.LernBlaetter = { karte, blatt, rpc, bewerte, version: V };
 })();

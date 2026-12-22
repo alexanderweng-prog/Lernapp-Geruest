@@ -45,6 +45,11 @@ Im Material: `"bereich": "repetition"` beim Kapitel. Der Workflow setzt ihn nach
 Sortieraufgaben mit `"kapitel": "<id>"` folgen der Wahl ihres Kapitels, ohne `kapitel` sind sie immer dabei.
 Der Fortschritt hängt an Fach und Stufe. Neue Kapitel löschen ihn nicht mehr; ein alter Stand wird beim ersten Öffnen übernommen.
 
+## Unterrichtsbereich (`unterricht.html`)
+
+Pro Lektion ein QR-Code bzw. Link (`unterricht.html?l=CODE`), erstellt in der Planungs-App. Die Seite zeigt nur, was die Lehrperson freigegeben hat, und fragt während der Lektion etwa alle 5 Sekunden nach Neuem. Gesperrte Teile liefert der Server nicht. Kein Konto, keine Namen. Material läuft in einem abgeschotteten Rahmen (`iframe sandbox`).
+Der Ordner `stil/` enthält Schriften (OFL) und Hintergründe der Stile. Sie stammen aus der Planungs-App (`schriften.js`, `stile.js`) und müssen neu erzeugt werden, wenn sich ein Stil ändert.
+
 ## Inhalte ändern: nur über die Planungs-App
 
 Die App hat keinen Editor. Alle Inhalte (Lernkarten, Übungen, Sortieraufgaben, Arbeitsblätter, «aktuell» oder «Repetition» pro Kapitel) gibt die Lehrperson in der Planungs-App frei. Sie kommen über Supabase und gelten nur für Geräte, die den Link der Klasse (`?klasse=CODE`) geöffnet haben. Jede Klasse sieht nur ihre eigenen Inhalte.
