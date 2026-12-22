@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  window.LernappVersion = "14";
+  window.LernappVersion = "15";
 
   const { speicher, h, mischen, pruefeMaterial, parseDatei, herunterladen, K_MATERIAL, passwort } = window.Lernapp;
 
@@ -48,7 +48,7 @@
   const masko = (M && M.maskottchen) || {};
   const lob = () => zufall(masko.lob && masko.lob.length ? masko.lob : ["Richtig!"]);
   const trost = () => zufall(masko.trost && masko.trost.length ? masko.trost : ["Leider falsch."]);
-  function zeige(...knoten) { app.replaceChildren(...knoten); window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
+  function zeige(...knoten) { app.dataset.ansicht = ""; app.replaceChildren(...knoten); window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
 
   // ---------- Maskottchen ----------
   // Platzhalter-Figur (neutral). Eigenes Bild: Pfad unter maskottchen.bild in thema.js
@@ -179,7 +179,10 @@
       spielKarte,
       probe,
       window.LernBlaetter ? window.LernBlaetter.karte({ zeige, startseite, sprechblase }) : null));
+    app.dataset.ansicht = "start";
   }
+  // Neue Inhalte aus der Planungs-App: Startseite neu zeichnen, aber nie mitten in einer Übung
+  window.LernappAktualisiert = () => { if (app.dataset.ansicht === "start") { const y = window.scrollY; startseite(); window.scrollTo(0, y); } };
 
   // ---------- Theorie ----------
   function lernen(k, i) {

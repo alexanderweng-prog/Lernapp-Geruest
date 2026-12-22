@@ -66,6 +66,10 @@ Wird die App mit einem Klassencode geöffnet (`…/?klasse=CODE`), meldet sie pr
 
 Mit Klassencode zeigt die Startseite freigegebene Arbeitsblätter (`blaetter.js`). Die Aufgaben kommen ohne Lösungen aus Supabase; abgegeben werden nur die Antworten, immer anonym (kein Name, keine Nummer). Erstellt, freigegeben und ausgewertet werden die Blätter in der Planungs-App (Lektion → «2 Material» → «Digitales Arbeitsblatt»).
 
+## Lern-App-Inhalte aus der Planungs-App (optional)
+
+Mit Klassencode lädt `inhalte.js` die Lernkarten, Übungen und Sortieraufgaben, die in der Planungs-App vor einer Lektion freigegeben wurden (Supabase, Funktion `lernapp_inhalte_liste`), und fügt sie zu `inhalt/thema.js` hinzu: Kapitel nach id, Karten nach Titel, Fragen nach Text, ohne Doppel. Fehlerhafte Inhalte einer Lektion werden ausgelassen. Der zuletzt geladene Stand bleibt im Browser und gilt auch offline. Ohne Klassencode zeigt die App nur `inhalt/thema.js`.
+
 ## Lehrerbereich mit Passwort
 
 Der Bereich «Lehrperson» (Fortschritt löschen) ist mit einem Passwort geschützt.
