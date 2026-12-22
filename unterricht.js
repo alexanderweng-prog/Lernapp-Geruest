@@ -3,7 +3,7 @@
    Gesperrtes liefert der Server gar nicht erst. Kein Konto, kein Name, es wird nichts über das Gerät gesendet. */
 (() => {
   "use strict";
-  const V = "17";
+  const V = "18";
   const { h } = window.Lernapp, B = window.LernBlaetter;
   const CODE_RE = /^u-[a-z0-9]{10,24}$/, K_LETZTE = "lernapp.unterricht.letzte";
   const app = document.getElementById("app"), netz = document.getElementById("un-netz"), meldung = document.getElementById("un-meldung");
@@ -32,10 +32,10 @@
       i.text ? h("p", { class: "un-text" }, i.text) : null,
       url ? h("p", {}, h("a", { class: "btn", href: url, target: "_blank", rel: "noopener noreferrer" }, "Link öffnen")) : null);
     if (t.art === "lernapp") return h("a", { class: "card un-teil oeffnen" + (neu.has(t.id) ? " neu" : ""), href: "./?klasse=" + encodeURIComponent(stand.klasse || "") }, kopf, h("span", { class: "muted" }, "Lern-App öffnen →"));
-    return h("button", { class: "card un-teil oeffnen" + (neu.has(t.id) ? " neu" : ""), type: "button", onclick: () => oeffne(t) }, kopf, h("span", { class: "muted" }, t.art === "blatt" ? "Lösen und abgeben →" : "Ansehen →"));
+    return h("button", { class: "card un-teil oeffnen" + (neu.has(t.id) ? " neu" : ""), type: "button", onclick: () => oeffne(t) }, kopf, h("span", { class: "muted" }, t.art === "blatt" || i.blatt ? "Ausfüllen und abgeben →" : "Ansehen →"));
   }
   function uebersicht() {
-    offen = null; document.body.classList.remove("un-voll");
+    offen = null; B.materialEnde(); document.body.classList.remove("un-voll");
     if (!stand) return;
     const gruppen = [];
     for (const t of stand.teile) { const g = gruppen[gruppen.length - 1]; if (g && g.name === t.phase) g.teile.push(t); else gruppen.push({ name: t.phase, teile: [t] }); }
@@ -53,6 +53,7 @@
     return voll.get(key);
   }
   async function oeffne(t) {
+    B.materialEnde();
     offen = { id: t.id, version: t.version, art: t.art }; neu.delete(t.id);
     const zurueck = () => h("button", { class: "btn btn-ghost", type: "button", onclick: uebersicht }, "← Übersicht");
     zeige(h("div", { class: "stack" }, zurueck(), h("p", { class: "muted" }, "Wird geladen …")));
@@ -73,8 +74,9 @@
     document.body.classList.add("un-voll");
     // Eigener abgeschotteter Rahmen: kein Zugriff auf diese Seite oder ihren Speicher
     const f = h("iframe", { class: "un-rahmen", title: t.titel, sandbox: "allow-scripts", allow: "fullscreen" });
+    const knopf = r.blatt && r.blatt.aufgaben && stand.klasse ? B.material(f, r.blatt, stand.klasse, melde) : null;
     f.srcdoc = html;
-    zeige(h("div", { class: "un-leiste" }, zurueck(), h("strong", {}, t.titel)), f);
+    zeige(h("div", { class: "un-leiste" }, zurueck(), h("strong", {}, t.titel), knopf), f);
     f.addEventListener("load", () => f.focus(), { once: true });
   }
   function melde(t) { meldung.textContent = t; meldung.classList.add("an"); clearTimeout(melde.t); melde.t = setTimeout(() => { meldung.classList.remove("an"); meldung.textContent = ""; }, 5000); }

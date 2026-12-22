@@ -3,7 +3,7 @@
    Abgabe: nur die Antworten und das Datum, immer anonym (kein Name, keine Nummer). */
 (() => {
   "use strict";
-  const V = "17";
+  const V = "18";
   const A = () => window.LernAuswertung;
   const L = () => window.Lernapp;
   const K_ENTWURF = "lernapp.blatt.entwurf.", K_FERTIG = "lernapp.blatt.fertig";
@@ -169,5 +169,59 @@
     ctx.zeige(h("div", { class: "stack" }, teile));
   }
 
-  window.LernBlaetter = { karte, blatt, rpc, bewerte, version: V };
+  // ---------- Ausfüllbares Arbeitsblatt (Seite der Lektion) ----------
+  // Das Blatt steckt in einem abgeschotteten Rahmen und meldet nur Eingaben. Entwurf und Abgabe bleiben auf diesem Gerät gespeichert.
+  const K_MAT = "lernapp.blatt.material.";
+  let mat = null;
+  function sauber(a, x) {
+    if (!x || typeof x !== "object") return null;
+    const ganz = (v) => Number.isInteger(v) && v >= 0 && v < 100, txt = (v, n) => String(v ?? "").slice(0, n), r = {};
+    if (a.typ === "auswahl") return ganz(x.i) ? { i: x.i } : null;
+    if (a.typ === "zuordnen") return Array.isArray(x.z) ? { z: x.z.slice(0, 40).map(v => ganz(v) ? v : null) } : null;
+    if (a.typ === "luecke") return Array.isArray(x.t) ? { t: x.t.slice(0, 60).map(v => txt(v, 80)) } : null;
+    if (a.typ === "zahl") return x.w ? { w: txt(x.w, 30) } : null;
+    if (Array.isArray(x.is) && x.is.length) r.is = x.is.filter(ganz).slice(0, 40);
+    if (a.typ !== "mehrfach") { if (Array.isArray(x.n)) r.n = x.n.slice(0, 40).map(v => txt(v, 2)); if (x.text) r.text = txt(x.text, 1500); }
+    return Object.keys(r).length ? r : null;
+  }
+  // rahmen: iframe mit dem Blatt; b: { id, version, aufgaben }; code: Klassencode; melde: kurze Meldung
+  function material(rahmen, b, code, melde) {
+    const key = K_MAT + b.id, wie = b.aufgaben.map(a => JSON.stringify(a)), alt = lies(key, null) || {};
+    // Neue Fassung des Blatts: Antworten zu unveränderten Aufgaben mitnehmen
+    const s = { wie, v: b.version, a: wie.map(w => { const i = (alt.wie || []).indexOf(w); return i >= 0 ? (alt.a || [])[i] || null : null; }), ab: alt.v === b.version ? alt.ab : null };
+    const ich = mat = { sendet: false };
+    const sichern = () => schreib(key, s);
+    const rueck = () => s.ab && s.ab.l && b.aufgaben.map((a, i) => { const l = s.ab.l[i], r = bewerte(a, l, s.a[i]), t = loesungText(a, l);
+      return { art: r.offen ? "" : r.p === r.max ? "ok" : "nok", text: (r.offen ? "Bewertet deine Lehrperson." : `${r.p} von ${r.max} P`) + (t ? `\n${r.offen ? "Musterlösung" : "Lösung"}: ${t}` : "") }; });
+    const zeigen = (mehr) => rahmen.contentWindow && rahmen.contentWindow.postMessage({ blatt: 1, zu: !!s.ab || ich.sendet, text: ich.sendet ? "Wird gesendet …" : s.ab ? "Abgegeben ✓" : "Abgeben", rueck: rueck(), ...mehr }, "*");
+    const knopf = L().h("button", { class: "btn btn-primary", type: "button" });
+    const beschriften = () => { knopf.textContent = ich.sendet ? "Wird gesendet …" : s.ab ? "Bearbeiten" : "Abgeben"; knopf.disabled = ich.sendet; };
+    async function abgeben() {
+      if (ich.sendet) return;
+      if (s.ab) { if (!confirm("Nochmals bearbeiten? Gibst du danach wieder ab, sieht deine Lehrperson beide Abgaben.")) return; s.ab = null; sichern(); beschriften(); zeigen(); return; }
+      const leer = s.a.filter(x => x == null).length;
+      if (leer === s.a.length) { melde("Du hast noch nichts ausgefüllt."); return; }
+      if (!confirm(leer ? `${leer} ${leer === 1 ? "Aufgabe ist" : "Aufgaben sind"} noch leer. Trotzdem abgeben?` : "Arbeitsblatt abgeben?")) return;
+      ich.sendet = true; beschriften(); zeigen();
+      try {
+        const r = await rpc("lernapp_abgeben", { b: b.id, c: code, a: s.a });
+        s.ab = { l: (r && r.loesungen) || null }; sichern(); melde("Abgegeben. Danke!");
+      } catch (e) {
+        melde(e.status ? "Abgeben geht nicht mehr: Das Arbeitsblatt ist gesperrt. Frag deine Lehrperson." : "Senden hat nicht geklappt (keine Verbindung?). Deine Antworten sind gespeichert. Versuche es nochmals.");
+      }
+      ich.sendet = false; if (mat === ich) { beschriften(); zeigen(s.ab && s.ab.l ? { oben: true } : {}); }
+    }
+    knopf.addEventListener("click", abgeben);
+    ich.empfang = (ev) => {
+      const d = ev.data; if (!d || !d.blatt || ev.source !== rahmen.contentWindow) return;
+      if (d.was === "bereit") zeigen({ a: s.a });
+      else if (d.was === "abgeben" && !s.ab) abgeben();
+      else if (d.was === "antwort" && b.aufgaben[d.i] && !s.ab && !ich.sendet) { s.a[d.i] = sauber(b.aufgaben[d.i], d.x); sichern(); }
+    };
+    beschriften(); return knopf;
+  }
+  addEventListener("message", (ev) => { if (mat) mat.empfang(ev); });
+  const materialEnde = () => { mat = null; };
+
+  window.LernBlaetter = { karte, material, materialEnde, blatt, rpc, bewerte, version: V };
 })();

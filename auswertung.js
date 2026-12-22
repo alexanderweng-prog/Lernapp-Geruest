@@ -65,5 +65,5 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hinweis); else hinweis();
 
-  window.LernAuswertung = { melden, senden, aktiv, code, cfg, version: "17" };
+  window.LernAuswertung = { melden, senden, aktiv, code, cfg, version: "18" };
 })();
