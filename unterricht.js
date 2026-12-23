@@ -3,7 +3,7 @@
    Gesperrtes liefert der Server gar nicht erst. Kein Konto, kein Name, es wird nichts über das Gerät gesendet. */
 (() => {
   "use strict";
-  const V = "18";
+  const V = "19";
   const { h } = window.Lernapp, B = window.LernBlaetter;
   const CODE_RE = /^u-[a-z0-9]{10,24}$/, K_LETZTE = "lernapp.unterricht.letzte";
   const app = document.getElementById("app"), netz = document.getElementById("un-netz"), meldung = document.getElementById("un-meldung");
@@ -73,7 +73,7 @@
     for (const [k, v] of Object.entries(r.bilder || {})) if (/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v)) html = html.split("@@" + k + "@@").join(v);
     document.body.classList.add("un-voll");
     // Eigener abgeschotteter Rahmen: kein Zugriff auf diese Seite oder ihren Speicher
-    const f = h("iframe", { class: "un-rahmen", title: t.titel, sandbox: "allow-scripts", allow: "fullscreen" });
+    const f = h("iframe", { class: "un-rahmen", title: t.titel, sandbox: "allow-scripts allow-popups allow-popups-to-escape-sandbox", allow: "fullscreen" });
     const knopf = r.blatt && r.blatt.aufgaben && stand.klasse ? B.material(f, r.blatt, stand.klasse, melde) : null;
     f.srcdoc = html;
     zeige(h("div", { class: "un-leiste" }, zurueck(), h("strong", {}, t.titel), knopf), f);
