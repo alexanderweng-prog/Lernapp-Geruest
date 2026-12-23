@@ -1,9 +1,10 @@
 /* Digitale Arbeitsblätter (Lernkontrolle). Erscheinen nur, wenn die App mit Klassencode geöffnet wurde.
    Aufgaben kommen ohne Lösungen aus Supabase; erstellt und ausgewertet werden sie in der Planungs-App.
-   Abgabe: nur die Antworten und das Datum, immer anonym (kein Name, keine Nummer). */
+   Abgabe: nur die Antworten und das Datum, immer anonym (kein Name, keine Nummer).
+   Auf der Seite einer Lektion gehen zusätzlich Zwischenstände an die Lehrperson (Live-Statistik), siehe zwischenstand(). */
 (() => {
   "use strict";
-  const V = "20";
+  const V = "21";
   const A = () => window.LernAuswertung;
   const L = () => window.Lernapp;
   const K_ENTWURF = "lernapp.blatt.entwurf.", K_FERTIG = "lernapp.blatt.fertig";
@@ -36,6 +37,32 @@
     return { p: Math.round(anteil * max * 4) / 4, max };
   }
 
+  // ---------- Live-Statistik ----------
+  // Zwischenstand während dem Ausfüllen. Die Kennung ist zufällig, gilt nur für dieses eine Blatt und verhindert, dass Korrekturen doppelt zählen.
+  // Offene Antworten gehen nur als «ausgefüllt» weg, ohne Text. Der Server löscht Zwischenstände nach 20 Stunden.
+  const K_LIVE = "lernapp.blatt.live", merkLive = {};
+  function liveKennung(id) {
+    const alle = lies(K_LIVE, {}); let g = alle[id] || merkLive[id];
+    if (!g) { g = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, "0")).join(""); merkLive[id] = g; schreib(K_LIVE, Object.fromEntries([...Object.entries(alle).slice(-30), [id, g]])); }
+    return g;
+  }
+  function zwischenstand(b, code) {
+    const g = liveKennung(b.id); let timer = 0, laeuft = false, warten = null, zuletzt = "", aus = false, pech = 0;
+    async function senden() {
+      clearTimeout(timer); timer = 0; if (laeuft || !warten || aus) return;
+      const { a, f } = warten; warten = null;
+      const p = { b: b.id, c: code, v: b.version, g, a: b.aufgaben.map((x, i) => a[i] == null ? null : x.typ === "offen" ? { o: 1 } : a[i]), f }, t = JSON.stringify([p.a, f]);
+      if (t === zuletzt) return;
+      laeuft = true;
+      try { if (await rpc("lernapp_zwischenstand", p) === false) aus = true; else { zuletzt = t; pech = 0; } }
+      catch (e) { if (e.status && e.status < 500 && e.status !== 429) aus = true; else if (++pech < 6) warten = warten || { a, f }; }
+      laeuft = false; if (warten && !aus) planen(pech ? 5000 * pech : 1500);
+    }
+    function planen(ms) { if (!timer) timer = setTimeout(senden, ms + Math.random() * 800); }
+    // Höchstens alle paar Sekunden senden; die Abgabe geht sofort weg
+    return (antworten, fertig) => { if (aus || !code) return; warten = { a: JSON.parse(JSON.stringify(antworten)), f: !!fertig }; if (fertig) { clearTimeout(timer); timer = 0; senden(); } else planen(2000); };
+  }
+
   // ---------- Startseite ----------
   function karte(ctx) {
     if (!A() || !A().aktiv()) return null;
@@ -59,7 +86,8 @@
     const { h } = L();
     const entwurfKey = K_ENTWURF + b.id + ":" + b.version;
     const antworten = lies(entwurfKey, null) || b.aufgaben.map(() => null);
-    const sichern = () => schreib(entwurfKey, antworten);
+    const live = ctx.live ? zwischenstand(b, ctx.code) : () => {};
+    const sichern = () => { schreib(entwurfKey, antworten); live(antworten); };
     const fertig = lies(K_FERTIG, {})[b.id + ":" + b.version];
 
     const meldung = h("p", { class: "lp-meldung", role: "alert" });
@@ -77,7 +105,7 @@
       try {
         const r = await rpc("lernapp_abgeben", { b: b.id, c: ctx.code || A().code(), a: antworten });
         const f = lies(K_FERTIG, {}); f[b.id + ":" + b.version] = 1; schreib(K_FERTIG, f);
-        schreib(entwurfKey, null);
+        schreib(entwurfKey, null); live(antworten, true);
         resultat(b, antworten, r && r.loesungen, ctx);
       } catch (e) {
         abgeben.disabled = false; abgeben.textContent = "Abgeben";
@@ -91,11 +119,12 @@
         h("span", { class: "muted" }, "Arbeitsblatt")),
       h("h1", {}, b.titel),
       fertig ? h("p", { class: "card muted" }, "Du hast dieses Arbeitsblatt schon abgegeben. Gibst du es nochmals ab, sieht deine Lehrperson beide Abgaben.") : null,
-      h("p", { class: "muted" }, "Anonym: Deine Lehrperson sieht nur, wie die Klasse pro Aufgabe abgeschnitten hat."),
+      h("p", { class: "muted" }, "Anonym: Deine Lehrperson sieht nur, wie die Klasse pro Aufgabe abgeschnitten hat." + (ctx.live ? " Das sieht sie schon während dem Ausfüllen." : "")),
       knoten,
       b.aufgaben.some(a => a.typ === "offen") ? h("p", { class: "muted" }, "Schreibe in den Antworten keine Namen.") : null,
       meldung,
       h("div", { class: "row end" }, abgeben)));
+    if (!fertig || antworten.some(x => x != null)) live(antworten);
   }
 
   function eingabe(a, i, antworten, sichern) {
@@ -190,7 +219,7 @@
     // Neue Fassung des Blatts: Antworten zu unveränderten Aufgaben mitnehmen
     const s = { wie, v: b.version, a: wie.map(w => { const i = (alt.wie || []).indexOf(w); return i >= 0 ? (alt.a || [])[i] || null : null; }), ab: alt.v === b.version ? alt.ab : null };
     const ich = mat = { sendet: false };
-    const sichern = () => schreib(key, s);
+    const live = zwischenstand(b, code), sichern = () => schreib(key, s);
     const rueck = () => s.ab && s.ab.l && b.aufgaben.map((a, i) => { const l = s.ab.l[i], r = bewerte(a, l, s.a[i]), t = loesungText(a, l);
       return { art: r.offen ? "" : r.p === r.max ? "ok" : "nok", text: (r.offen ? "Bewertet deine Lehrperson." : `${r.p} von ${r.max} P`) + (t ? `\n${r.offen ? "Musterlösung" : "Lösung"}: ${t}` : "") }; });
     const zeigen = (mehr) => rahmen.contentWindow && rahmen.contentWindow.postMessage({ blatt: 1, zu: !!s.ab || ich.sendet, text: ich.sendet ? "Wird gesendet …" : s.ab ? "Abgegeben ✓" : "Abgeben", rueck: rueck(), ...mehr }, "*");
@@ -198,14 +227,14 @@
     const beschriften = () => { knopf.textContent = ich.sendet ? "Wird gesendet …" : s.ab ? "Bearbeiten" : "Abgeben"; knopf.disabled = ich.sendet; };
     async function abgeben() {
       if (ich.sendet) return;
-      if (s.ab) { if (!confirm("Nochmals bearbeiten? Gibst du danach wieder ab, sieht deine Lehrperson beide Abgaben.")) return; s.ab = null; sichern(); beschriften(); zeigen(); return; }
+      if (s.ab) { if (!confirm("Nochmals bearbeiten? Gibst du danach wieder ab, sieht deine Lehrperson beide Abgaben.")) return; s.ab = null; sichern(); live(s.a); beschriften(); zeigen(); return; }
       const leer = s.a.filter(x => x == null).length;
       if (leer === s.a.length) { melde("Du hast noch nichts ausgefüllt."); return; }
       if (!confirm(leer ? `${leer} ${leer === 1 ? "Aufgabe ist" : "Aufgaben sind"} noch leer. Trotzdem abgeben?` : "Arbeitsblatt abgeben?")) return;
       ich.sendet = true; beschriften(); zeigen();
       try {
         const r = await rpc("lernapp_abgeben", { b: b.id, c: code, a: s.a });
-        s.ab = { l: (r && r.loesungen) || null }; sichern(); melde("Abgegeben. Danke!");
+        s.ab = { l: (r && r.loesungen) || null }; sichern(); live(s.a, true); melde("Abgegeben. Danke!");
       } catch (e) {
         melde(e.status ? "Abgeben geht nicht mehr: Das Arbeitsblatt ist gesperrt. Frag deine Lehrperson." : "Senden hat nicht geklappt (keine Verbindung?). Deine Antworten sind gespeichert. Versuche es nochmals.");
       }
@@ -216,8 +245,9 @@
       const d = ev.data; if (!d || !d.blatt || ev.source !== rahmen.contentWindow) return;
       if (d.was === "bereit") zeigen({ a: s.a });
       else if (d.was === "abgeben" && !s.ab) abgeben();
-      else if (d.was === "antwort" && b.aufgaben[d.i] && !s.ab && !ich.sendet) { s.a[d.i] = sauber(b.aufgaben[d.i], d.x); sichern(); }
+      else if (d.was === "antwort" && b.aufgaben[d.i] && !s.ab && !ich.sendet) { s.a[d.i] = sauber(b.aufgaben[d.i], d.x); sichern(); live(s.a); }
     };
+    if (!s.ab) live(s.a);
     beschriften(); return knopf;
   }
   addEventListener("message", (ev) => { if (mat) mat.empfang(ev); });

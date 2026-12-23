@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  window.LernappVersion = "20";
+  window.LernappVersion = "21";
 
   const { speicher, h, mischen, pruefeMaterial, parseDatei, herunterladen, K_MATERIAL, passwort } = window.Lernapp;
 

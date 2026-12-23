@@ -67,6 +67,8 @@ Wird die App mit einem Klassencode geöffnet (`…/?klasse=CODE`), meldet sie pr
 
 Auf der Seite einer Lektion (`unterricht.html`) sind auch normale Arbeitsblätter ausfüllbar: Das Blatt läuft in einem abgeschotteten Rahmen, `blaetter.js` speichert den Entwurf auf dem Gerät und sendet die Abgabe.
 
+Dort senden die Geräte beim Ausfüllen auch Zwischenstände für die Live-Statistik der Lehrperson: Antworten der geschlossenen Aufgaben und eine zufällige Kennung, die nur für dieses eine Blatt gilt (sonst zählen Korrekturen doppelt). Offene Antworten gehen nur als «ausgefüllt» weg. Der Server löscht Zwischenstände, die älter als 20 Stunden sind, beim nächsten Zugriff.
+
 Mit Klassencode zeigt die Startseite freigegebene Arbeitsblätter (`blaetter.js`). Die Aufgaben kommen ohne Lösungen aus Supabase; abgegeben werden nur die Antworten, immer anonym (kein Name, keine Nummer). Erstellt, freigegeben und ausgewertet werden die Blätter in der Planungs-App (Lektion → «2 Material» → «Digitales Arbeitsblatt»).
 
 ## Lern-App-Inhalte aus der Planungs-App

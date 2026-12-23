@@ -1,9 +1,10 @@
 /* Unterrichtsbereich: Seite zu einer einzelnen Lektion (QR-Code/Link: unterricht.html?l=CODE).
    Zeigt nur, was die Lehrperson in der Planungs-App freigegeben hat, und fragt regelmässig nach Neuem.
-   Gesperrtes liefert der Server gar nicht erst. Kein Konto, kein Name, es wird nichts über das Gerät gesendet. */
+   Gesperrtes liefert der Server gar nicht erst. Kein Konto, kein Name. Beim Ausfüllen eines Arbeitsblatts gehen Zwischenstände
+   mit einer zufälligen Kennung pro Blatt an die Lehrperson (blaetter.js, zwischenstand). */
 (() => {
   "use strict";
-  const V = "20";
+  const V = "21";
   const { h } = window.Lernapp, B = window.LernBlaetter;
   const CODE_RE = /^u-[a-z0-9]{10,24}$/, K_LETZTE = "lernapp.unterricht.letzte";
   const app = document.getElementById("app"), netz = document.getElementById("un-netz"), meldung = document.getElementById("un-meldung");
@@ -66,7 +67,7 @@
     if (!r) { uebersicht(); melde("Dieser Teil ist nicht mehr freigegeben."); return; }
     if (t.art === "blatt") {
       if (!r.blatt) { uebersicht(); melde("Dieses Arbeitsblatt ist nicht mehr freigegeben."); return; }
-      B.blatt(r.blatt, { code: stand.klasse, zeige, startseite: uebersicht }); window.scrollTo(0, 0); return;
+      B.blatt(r.blatt, { code: stand.klasse, zeige, startseite: uebersicht, live: true }); window.scrollTo(0, 0); return;
     }
     // Bilder einsetzen (jedes Bild ist nur einmal übertragen)
     let html = String(r.html || "");
