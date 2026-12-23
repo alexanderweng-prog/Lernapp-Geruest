@@ -5,7 +5,7 @@
    Zusammenführen wie im Workflow (lektion.mjs): Kapitel nach id, Karten nach Titel, Fragen nach Text, ohne Doppel. */
 (() => {
   "use strict";
-  const V = "19";
+  const V = "20";
   const A = window.LernAuswertung;
   const M = window.LERNINHALT;
   if (!M || !A) { window.LernInhalte = { version: V }; return; }
@@ -24,10 +24,12 @@
     for (const z of zeilen || []) {
       const l = z && z.inhalt;
       if (!l || !l.kapitel || !ID_RE.test(String(l.kapitel.id || "")) || !l.kapitel.titel) continue;
-      const vorher = JSON.stringify(m);
+      const vorher = JSON.stringify(m), nochmals = l.kapitel.id === "nochmals";
+      // «Nochmals üben» (Wiederholung aus der Planungs-App): Die Frage zieht aus ihrem Kapitel hierher um, damit sie nicht doppelt kommt
+      if (nochmals) { const hier = new Set((l.uebungen || []).map(u => norm(u && u.frage))); m.uebungen = m.uebungen.filter(u => !hier.has(norm(u.frage))); }
       let kap = m.kapitel.find(k => k.id === l.kapitel.id);
       if (kap && kap.bereich === "repetition") delete kap.bereich;
-      if (!kap) { kap = { id: l.kapitel.id, titel: String(l.kapitel.titel), icon: l.kapitel.icon || "📘", karten: [] }; m.kapitel.push(kap); }
+      if (!kap) { kap = { id: l.kapitel.id, titel: String(l.kapitel.titel), icon: l.kapitel.icon || "📘", karten: [] }; if (nochmals) m.kapitel.unshift(kap); else m.kapitel.push(kap); }
       const kt = new Set(kap.karten.map(k => norm(k.titel)));
       for (const k of l.kapitel.karten || []) if (k && k.titel && k.text && !kt.has(norm(k.titel))) { kap.karten.push({ titel: String(k.titel), text: String(k.text), ...(k.merksatz ? { merksatz: String(k.merksatz) } : {}) }); kt.add(norm(k.titel)); }
       const fr = new Set(m.uebungen.map(u => norm(u.frage)));

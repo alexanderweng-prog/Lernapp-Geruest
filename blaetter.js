@@ -3,7 +3,7 @@
    Abgabe: nur die Antworten und das Datum, immer anonym (kein Name, keine Nummer). */
 (() => {
   "use strict";
-  const V = "19";
+  const V = "20";
   const A = () => window.LernAuswertung;
   const L = () => window.Lernapp;
   const K_ENTWURF = "lernapp.blatt.entwurf.", K_FERTIG = "lernapp.blatt.fertig";

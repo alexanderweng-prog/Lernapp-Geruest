@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  window.LernappVersion = "19";
+  window.LernappVersion = "20";
 
   const { speicher, h, mischen, pruefeMaterial, parseDatei, herunterladen, K_MATERIAL, passwort } = window.Lernapp;
 
@@ -130,13 +130,14 @@
       const anzahlUebungen = (M.uebungen || []).filter(f => f.kapitel === k.id).length;
       return h("article", { class: "card kapitel-karte" },
         h("h3", {}, h("span", { "aria-hidden": "true" }, k.icon || "📘"), k.titel),
-        h("div", { class: "muted" }, `Theorie: ${s.gelernt} von ${s.total} Karten gelernt`),
-        h("div", { class: "balken", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": s.total, "aria-valuenow": s.gelernt },
-          h("span", { style: `width:${s.total ? (100 * s.gelernt / s.total) : 0}%` })),
+        k.id === "nochmals" ? h("p", { class: "muted" }, "Diese Aufgaben waren beim ersten Mal schwierig. Schaffst du sie jetzt?") : null,
+        s.total ? h("div", { class: "muted" }, `Theorie: ${s.gelernt} von ${s.total} Karten gelernt`) : null,
+        s.total ? h("div", { class: "balken", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": s.total, "aria-valuenow": s.gelernt },
+          h("span", { style: `width:${s.total ? (100 * s.gelernt / s.total) : 0}%` })) : null,
         s.uebung ? h("p", { class: "muted" }, `Beste Übung: ${s.uebung.best} von ${s.uebung.von} richtig`) : null,
         h("div", { class: "row" },
-          h("button", { class: "btn btn-primary", type: "button", onclick: () => lernen(k, 0) }, "Theorie lernen"),
-          anzahlUebungen ? h("button", { class: "btn", type: "button", onclick: () => ueben(k) }, `Üben (${anzahlUebungen})`) : null),
+          s.total ? h("button", { class: "btn btn-primary", type: "button", onclick: () => lernen(k, 0) }, "Theorie lernen") : null,
+          anzahlUebungen ? h("button", { class: s.total ? "btn" : "btn btn-primary", type: "button", onclick: () => ueben(k) }, `Üben (${anzahlUebungen})`) : null),
         istRep(k) ? h("label", { class: "rep-wahl" },
           h("input", { type: "checkbox", checked: !!fortschritt.repetition[k.id], onchange: (e) => {
             fortschritt.repetition[k.id] = e.target.checked; sichern(); repOffen = true; startseite();
@@ -384,7 +385,7 @@
           h("p", {}, "Fragen richtig")),
         h("div", { class: "row" },
           h("button", { class: "btn btn-primary", type: "button", onclick: () => ueben(k) }, "Nochmals üben"),
-          k ? h("button", { class: "btn", type: "button", onclick: () => lernen(k, 0) }, "Theorie wiederholen") : null,
+          k && k.karten.length ? h("button", { class: "btn", type: "button", onclick: () => lernen(k, 0) }, "Theorie wiederholen") : null,
           h("button", { class: "btn", type: "button", onclick: startseite }, "Zur Übersicht"))));
     }
 

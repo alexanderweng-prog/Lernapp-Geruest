@@ -174,5 +174,5 @@
     pruefen(pw, lp) { return !!(lp && lp.salz && lp.pruefwert) && passwortPruefwert(pw, lp.salz) === lp.pruefwert; }
   };
 
-  window.Lernapp = { version: "19", sha256hex, passwort, speicher, h, mischen, TYPEN, pruefeMaterial, parseDatei, herunterladen, K_MATERIAL: "lernapp.material" };
+  window.Lernapp = { version: "20", sha256hex, passwort, speicher, h, mischen, TYPEN, pruefeMaterial, parseDatei, herunterladen, K_MATERIAL: "lernapp.material" };
 })();

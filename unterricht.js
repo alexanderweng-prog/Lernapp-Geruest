@@ -3,7 +3,7 @@
    Gesperrtes liefert der Server gar nicht erst. Kein Konto, kein Name, es wird nichts über das Gerät gesendet. */
 (() => {
   "use strict";
-  const V = "19";
+  const V = "20";
   const { h } = window.Lernapp, B = window.LernBlaetter;
   const CODE_RE = /^u-[a-z0-9]{10,24}$/, K_LETZTE = "lernapp.unterricht.letzte";
   const app = document.getElementById("app"), netz = document.getElementById("un-netz"), meldung = document.getElementById("un-meldung");
