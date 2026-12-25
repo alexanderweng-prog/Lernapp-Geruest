@@ -48,6 +48,8 @@ Der Fortschritt hängt an Fach und Stufe. Neue Kapitel löschen ihn nicht mehr; 
 ## Unterrichtsbereich (`unterricht.html`)
 
 Pro Lektion ein QR-Code bzw. Link (`unterricht.html?l=CODE`), erstellt in der Planungs-App. Die Seite zeigt nur, was die Lehrperson freigegeben hat, und fragt während der Lektion etwa alle 5 Sekunden nach Neuem. Gesperrte Teile liefert der Server nicht. Kein Konto, keine Namen. Material läuft in einem abgeschotteten Rahmen (`iframe sandbox`).
+
+Mitschauen: Startet die Lehrperson es in der Beamer-Steuerung, zeigt die Seite den freigegebenen Teil und die Folie vom Beamer (`lernapp_mit`, etwa alle 2 Sekunden). Nicht Freigegebenes erscheint als «Schau nach vorne». Lernende können aussteigen, danach steht wieder ihr vorheriger Teil da.
 Der Ordner `stil/` enthält Schriften (OFL) und Hintergründe der Stile. Sie stammen aus der Planungs-App (`schriften.js`, `stile.js`) und müssen neu erzeugt werden, wenn sich ein Stil ändert.
 
 ## Inhalte ändern: nur über die Planungs-App

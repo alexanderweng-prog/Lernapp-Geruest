@@ -4,7 +4,7 @@
    mit einer zufälligen Kennung pro Blatt an die Lehrperson (blaetter.js, zwischenstand). */
 (() => {
   "use strict";
-  const V = "21";
+  const V = "22";
   const { h } = window.Lernapp, B = window.LernBlaetter;
   const CODE_RE = /^u-[a-z0-9]{10,24}$/, K_LETZTE = "lernapp.unterricht.letzte";
   const app = document.getElementById("app"), netz = document.getElementById("un-netz"), meldung = document.getElementById("un-meldung");
@@ -19,6 +19,8 @@
   try { if (CODE_RE.test(code || "")) localStorage.setItem(K_LETZTE, code); else code = code ? "" : localStorage.getItem(K_LETZTE); } catch { /* gesperrt */ }
 
   let stand = null, text = "", offen = null, timer = 0, laeuft = false, fehler = 0;
+  // Mitschauen: mit = {teil, folie} vom Server oder null; folgt = dieses Gerät schaut mit; davor = was vorher offen war
+  let mit = null, folgt = false, davor = null, mitTimer = 0, mitPech = 0;
   const neu = new Set(), voll = new Map();
   const zeige = (...k) => { app.replaceChildren(...k); };
   const hinweis = (t) => zeige(h("div", { class: "hinweis-box" }, t));
@@ -53,17 +55,19 @@
     if (!voll.has(key)) voll.set(key, B.rpc("lernapp_unterricht_teil", { u: code, t: t.id }).catch(e => { voll.delete(key); throw e; }));
     return voll.get(key);
   }
-  async function oeffne(t) {
-    B.materialEnde();
-    offen = { id: t.id, version: t.version, art: t.art }; neu.delete(t.id);
-    const zurueck = () => h("button", { class: "btn btn-ghost", type: "button", onclick: uebersicht }, "← Übersicht");
+  async function oeffne(t, mitschau = false) {
+    B.materialEnde(); document.body.classList.remove("un-voll");
+    offen = { id: t.id, version: t.version, art: t.art, mit: mitschau }; neu.delete(t.id);
+    const zurueck = () => mitschau ? aussteigen() : h("button", { class: "btn btn-ghost", type: "button", onclick: uebersicht }, "← Übersicht");
+    if (DIREKT.has(t.art) || t.art === "lernapp") { zeige(h("div", { class: "stack un-mitkarte" }, zurueck(), karte(t))); return; }
     zeige(h("div", { class: "stack" }, zurueck(), h("p", { class: "muted" }, "Wird geladen …")));
     let r;
     try { r = await holen(t); } catch {
-      if (offen && offen.id === t.id) zeige(h("div", { class: "stack" }, zurueck(), h("div", { class: "hinweis-box" }, "Laden hat nicht geklappt. Prüfe die Verbindung."), h("button", { class: "btn", type: "button", onclick: () => oeffne(t) }, "Nochmals versuchen")));
+      if (offen && offen.id === t.id) zeige(h("div", { class: "stack" }, zurueck(), h("div", { class: "hinweis-box" }, "Laden hat nicht geklappt. Prüfe die Verbindung."), h("button", { class: "btn", type: "button", onclick: () => oeffne(t, mitschau) }, "Nochmals versuchen")));
       return;
     }
-    if (!offen || offen.id !== t.id) return;
+    if (!offen || offen.id !== t.id || offen.mit !== mitschau) return;
+    if (!r && mitschau) { offen = null; vorne(); return; }
     if (!r) { uebersicht(); melde("Dieser Teil ist nicht mehr freigegeben."); return; }
     if (t.art === "blatt") {
       if (!r.blatt) { uebersicht(); melde("Dieses Arbeitsblatt ist nicht mehr freigegeben."); return; }
@@ -73,14 +77,44 @@
     let html = String(r.html || "");
     for (const [k, v] of Object.entries(r.bilder || {})) if (/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v)) html = html.split("@@" + k + "@@").join(v);
     document.body.classList.add("un-voll");
+    if (mitschau) html = html.replace(/<\/body>/i, () => LENKER + "</body>");
     // Eigener abgeschotteter Rahmen: kein Zugriff auf diese Seite oder ihren Speicher
     const f = h("iframe", { class: "un-rahmen", title: t.titel, sandbox: "allow-scripts allow-popups allow-popups-to-escape-sandbox", allow: "fullscreen" });
     const knopf = r.blatt && r.blatt.aufgaben && stand.klasse ? B.material(f, r.blatt, stand.klasse, melde) : null;
     f.srcdoc = html;
-    zeige(h("div", { class: "un-leiste" }, zurueck(), h("strong", {}, t.titel), knopf), f);
+    zeige(h("div", { class: "un-leiste" }, zurueck(), h("strong", {}, t.titel), knopf), f); if (mitschau) offen.rahmen = f;
     f.addEventListener("load", () => f.focus(), { once: true });
   }
   function melde(t) { meldung.textContent = t; meldung.classList.add("an"); clearTimeout(melde.t); melde.t = setTimeout(() => { meldung.classList.remove("an"); meldung.textContent = ""; }, 5000); }
+
+  // ---------- Mitschauen ----------
+  // Folie oder Seite von aussen setzen. Die Knöpfe zum Blättern sind weg, solange das Gerät mitschaut
+  const LENKER = `<style>nav[aria-label="Folien"]{display:none!important}</style><script>(function(){var s=document.querySelectorAll("section"),b=document.querySelectorAll("body>img"),f=!!document.querySelector('nav[aria-label="Folien"]'),letzte=-1;
+addEventListener("message",function(e){if(e.source!==parent||!e.data||e.data.was!=="folie")return;var n=Math.max(0,e.data.n|0);if(f)s.forEach(function(x,k){x.classList.toggle("an",k===Math.min(n,s.length-1))});else if(b.length&&n!==letzte){letzte=n;b[Math.min(n,b.length-1)].scrollIntoView()}});
+if(f)["keydown","touchstart","touchend","click"].forEach(function(t){document.addEventListener(t,function(e){if(!e.target.closest||!e.target.closest("a"))e.stopImmediatePropagation()},true)});parent.postMessage({was:"bereit"},"*")})()<\/script>`;
+  const schieb = () => { if (offen && offen.rahmen && offen.rahmen.contentWindow && mit) offen.rahmen.contentWindow.postMessage({ was: "folie", n: mit.folie | 0 }, "*"); };
+  addEventListener("message", (ev) => { if (offen && offen.rahmen && ev.source === offen.rahmen.contentWindow && ev.data && ev.data.was === "bereit") schieb(); });
+  const einstieg = h("button", { class: "btn btn-primary un-einstieg", type: "button", hidden: "", onclick: () => { davor = offen; folgt = true; folge(); } }, "👀 Mitschauen");
+  document.body.append(einstieg);
+  const aussteigen = () => h("button", { class: "btn btn-ghost", type: "button", onclick: () => verlasse() }, "Selber weiterarbeiten");
+  function zurueckZu() { const d = davor && stand && stand.teile.find(x => x.id === davor.id); davor = null; if (d) oeffne(d); else uebersicht(); }
+  function verlasse() { folgt = false; einstieg.hidden = !mit; zurueckZu(); }
+  function vorne() { B.materialEnde(); offen = null; document.body.classList.remove("un-voll"); zeige(h("div", { class: "stack" }, aussteigen(), h("div", { class: "card un-vorne" }, h("span", { "aria-hidden": "true" }, "👀"), h("h1", {}, "Schau nach vorne")))); }
+  function folge() {
+    einstieg.hidden = true; const t = mit.teil && stand && stand.teile.find(x => x.id === mit.teil);
+    if (!t) { if (mit.teil) { clearTimeout(timer); timer = setTimeout(laden, 300); } if (offen || !app.querySelector(".un-vorne")) vorne(); return; }
+    if (offen && offen.mit && offen.id === t.id && offen.version === t.version) schieb(); else oeffne(t, true);
+  }
+  function mitStand(m) {
+    const war = mit; mit = m && typeof m === "object" ? { teil: m.teil || null, folie: m.folie | 0 } : null; clearTimeout(mitTimer);
+    if (!mit) { einstieg.hidden = true; if (war && folgt) { folgt = false; zurueckZu(); melde("Mitschauen ist beendet."); } return; }
+    if (!war) { davor = offen; folgt = true; melde("Deine Lehrperson zeigt dir etwas."); }
+    if (folgt) { if (!war || war.teil !== mit.teil || war.folie !== mit.folie || (mit.teil && !offen)) folge(); } else einstieg.hidden = false;
+    if (!document.hidden) mitTimer = setTimeout(mitHolen, (folgt ? 2000 : 5000) * Math.min(4, 1 + mitPech) * (0.85 + Math.random() * 0.3));
+  }
+  async function mitHolen() { let m; try { m = await B.rpc("lernapp_mit", { u: code }); mitPech = 0; } catch { mitPech++; m = mit; } if (mit) mitStand(m); }
+  // Nur auffrischen, wenn nicht gerade etwas gezeigt wird
+  const auffrischen = () => { if (!offen && !(mit && folgt)) uebersicht(); };
 
   // ---------- Stand holen ----------
   async function laden() {
@@ -89,22 +123,24 @@
       const s = await B.rpc("lernapp_unterricht_stand", { u: code });
       fehler = 0; netz.textContent = "";
       if (!s || !Array.isArray(s.teile)) {
-        if (stand || !text) { stand = null; text = "zu"; offen = null; document.body.classList.remove("un-voll"); hinweis("Diese Lektion ist nicht (mehr) offen. Frag deine Lehrperson nach dem aktuellen QR-Code."); }
+        if (stand || !text) { stand = null; text = "zu"; offen = null; davor = null; mit = null; folgt = false; clearTimeout(mitTimer); einstieg.hidden = true; document.body.classList.remove("un-voll"); hinweis("Diese Lektion ist nicht (mehr) offen. Frag deine Lehrperson nach dem aktuellen QR-Code."); }
       } else {
-        const t = JSON.stringify(s);
+        const m = s.mit || null; delete s.mit; const t = JSON.stringify(s);
         if (t !== text) {
           const erstes = !stand, vorher = new Map((stand ? stand.teile : []).map(x => [x.id, x.version]));
           stand = s; text = t;
           document.title = s.titel || "Unterricht"; document.getElementById("un-titel").textContent = s.titel || "Lektion"; document.getElementById("un-klasse").textContent = s.klassenname || "Unterricht";
           const frisch = erstes ? [] : s.teile.filter(x => !vorher.has(x.id));
-          for (const x of frisch) { neu.add(x.id); setTimeout(() => { if (neu.delete(x.id) && !offen) uebersicht(); }, 60000); }
+          for (const x of frisch) { neu.add(x.id); setTimeout(() => { if (neu.delete(x.id)) auffrischen(); }, 60000); }
           if (offen) {
             const o = s.teile.find(x => x.id === offen.id);
-            if (!o) { uebersicht(); melde("Deine Lehrperson hat diesen Teil gesperrt."); }
-            else if (o.version !== offen.version && o.art !== "blatt") oeffne(o);
-          } else uebersicht();
+            if (!o && mit && folgt) vorne(); else if (!o) { uebersicht(); melde("Deine Lehrperson hat diesen Teil gesperrt."); }
+            else if (o.version !== offen.version && o.art !== "blatt") oeffne(o, offen.mit);
+          } else auffrischen();
           if (frisch.length) melde("Neu freigegeben: " + frisch.map(x => x.titel).join(", "));
         }
+        // Läuft das Mitschauen schon, ist mitHolen zuständig: Dieser Stand könnte älter sein
+        if (!mit) mitStand(m); else if (folgt && mit.teil && !offen) folge();
       }
     } catch {
       fehler++; netz.textContent = "Keine Verbindung";
@@ -115,12 +151,12 @@
   function planen() {
     clearTimeout(timer); if (document.hidden) return;
     const heute = stand && stand.datum && stand.datum === stand.heute;
-    const takt = heute || !stand ? TAKT : TAKT_SPAETER;
+    const takt = mit ? 2 * TAKT : heute || !stand ? TAKT : TAKT_SPAETER;
     // Leicht gestreut, damit nicht alle Geräte gleichzeitig fragen
     timer = setTimeout(laden, Math.min(TAKT_SPAETER, takt * Math.min(4, 1 + fehler)) * (0.85 + Math.random() * 0.3));
   }
-  document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(timer); else if (code) laden(); });
-  document.getElementById("home-btn").addEventListener("click", uebersicht);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { clearTimeout(timer); clearTimeout(mitTimer); } else if (code) { laden(); if (mit) mitHolen(); } });
+  document.getElementById("home-btn").addEventListener("click", () => { if (mit && folgt) { davor = null; verlasse(); } else uebersicht(); });
 
   window.LernUnterricht = { version: V, laden };
   if (![window.Lernapp.version, B.version, window.LernAuswertung.version].every(v => v === V)) { hinweis("Die Dateien der App passen nicht zusammen. Bitte die Seite neu laden."); return; }
