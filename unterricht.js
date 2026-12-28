@@ -4,7 +4,7 @@
    mit einer zufälligen Kennung pro Blatt an die Lehrperson (blaetter.js, zwischenstand). */
 (() => {
   "use strict";
-  const V = "22";
+  const V = "23";
   const { h } = window.Lernapp, B = window.LernBlaetter;
   const CODE_RE = /^u-[a-z0-9]{10,24}$/, K_LETZTE = "lernapp.unterricht.letzte";
   const app = document.getElementById("app"), netz = document.getElementById("un-netz"), meldung = document.getElementById("un-meldung");
@@ -55,6 +55,10 @@
     if (!voll.has(key)) voll.set(key, B.rpc("lernapp_unterricht_teil", { u: code, t: t.id }).catch(e => { voll.delete(key); throw e; }));
     return voll.get(key);
   }
+  // Umgebung für Arbeitsblätter dieses Teils. Ein Folgeblatt gehört zum gleichen Teil und bleibt offen, auch wenn sich der Teil ändert
+  const blattCtx = (t) => ({ code: stand.klasse, zeige, startseite: uebersicht, live: true,
+    vorFolge: (haupt, s) => { B.materialEnde(); document.body.classList.remove("un-voll"); if (folgt) { folgt = false; davor = null; einstieg.hidden = !mit; } offen = { id: t.id, version: t.version, art: "blatt", mit: false, folge: { haupt, s } }; },
+    gilt: (haupt, s) => !!offen && !!offen.folge && offen.folge.haupt === haupt && offen.folge.s === s });
   async function oeffne(t, mitschau = false) {
     B.materialEnde(); document.body.classList.remove("un-voll");
     offen = { id: t.id, version: t.version, art: t.art, mit: mitschau }; neu.delete(t.id);
@@ -71,7 +75,7 @@
     if (!r) { uebersicht(); melde("Dieser Teil ist nicht mehr freigegeben."); return; }
     if (t.art === "blatt") {
       if (!r.blatt) { uebersicht(); melde("Dieses Arbeitsblatt ist nicht mehr freigegeben."); return; }
-      B.blatt(r.blatt, { code: stand.klasse, zeige, startseite: uebersicht, live: true }); window.scrollTo(0, 0); return;
+      B.blatt(r.blatt, blattCtx(t)); window.scrollTo(0, 0); return;
     }
     // Bilder einsetzen (jedes Bild ist nur einmal übertragen)
     let html = String(r.html || "");
@@ -80,9 +84,9 @@
     if (mitschau) html = html.replace(/<\/body>/i, () => LENKER + "</body>");
     // Eigener abgeschotteter Rahmen: kein Zugriff auf diese Seite oder ihren Speicher
     const f = h("iframe", { class: "un-rahmen", title: t.titel, sandbox: "allow-scripts allow-popups allow-popups-to-escape-sandbox", allow: "fullscreen" });
-    const knopf = r.blatt && r.blatt.aufgaben && stand.klasse ? B.material(f, r.blatt, stand.klasse, melde) : null;
+    const knopf = r.blatt && r.blatt.aufgaben && stand.klasse ? B.material(f, r.blatt, stand.klasse, melde, blattCtx(t)) : null;
     f.srcdoc = html;
-    zeige(h("div", { class: "un-leiste" }, zurueck(), h("strong", {}, t.titel), knopf), f); if (mitschau) offen.rahmen = f;
+    zeige(h("div", { class: "un-leiste" }, zurueck(), h("strong", {}, t.titel), knopf), ...(knopf ? [knopf.folge] : []), f); if (mitschau) offen.rahmen = f;
     f.addEventListener("load", () => f.focus(), { once: true });
   }
   function melde(t) { meldung.textContent = t; meldung.classList.add("an"); clearTimeout(melde.t); melde.t = setTimeout(() => { meldung.classList.remove("an"); meldung.textContent = ""; }, 5000); }
@@ -97,7 +101,7 @@ if(f)["keydown","touchstart","touchend","click"].forEach(function(t){document.ad
   const einstieg = h("button", { class: "btn btn-primary un-einstieg", type: "button", hidden: "", onclick: () => { davor = offen; folgt = true; folge(); } }, "👀 Mitschauen");
   document.body.append(einstieg);
   const aussteigen = () => h("button", { class: "btn btn-ghost", type: "button", onclick: () => verlasse() }, "Selber weiterarbeiten");
-  function zurueckZu() { const d = davor && stand && stand.teile.find(x => x.id === davor.id); davor = null; if (d) oeffne(d); else uebersicht(); }
+  function zurueckZu() { const v = davor, d = v && stand && stand.teile.find(x => x.id === v.id); davor = null; if (d && v.folge) B.folgeblatt(v.folge.haupt, v.folge.s, blattCtx(d)); else if (d) oeffne(d); else uebersicht(); }
   function verlasse() { folgt = false; einstieg.hidden = !mit; zurueckZu(); }
   function vorne() { B.materialEnde(); offen = null; document.body.classList.remove("un-voll"); zeige(h("div", { class: "stack" }, aussteigen(), h("div", { class: "card un-vorne" }, h("span", { "aria-hidden": "true" }, "👀"), h("h1", {}, "Schau nach vorne")))); }
   function folge() {
@@ -135,7 +139,7 @@ if(f)["keydown","touchstart","touchend","click"].forEach(function(t){document.ad
           if (offen) {
             const o = s.teile.find(x => x.id === offen.id);
             if (!o && mit && folgt) vorne(); else if (!o) { uebersicht(); melde("Deine Lehrperson hat diesen Teil gesperrt."); }
-            else if (o.version !== offen.version && o.art !== "blatt") oeffne(o, offen.mit);
+            else if (o.version !== offen.version && o.art !== "blatt" && !offen.folge) oeffne(o, offen.mit);
           } else auffrischen();
           if (frisch.length) melde("Neu freigegeben: " + frisch.map(x => x.titel).join(", "));
         }

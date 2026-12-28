@@ -133,3 +133,7 @@ Ein anderer Dateiname geht auch, dann `maskottchen.bild` in `inhalt/thema.js` an
 Ohne Bild zeigt die App eine neutrale Platzhalter-Figur.
 
 Verwende nur Bilder, für die ihr Nutzungsrechte habt.
+
+## Folgeblätter
+
+Hat ein Arbeitsblatt Folgeblätter, fragt die App nach der Abgabe `lernapp_folge` und zeigt den Vorschlag («Nochmals üben» oder «Weiterdenken»); beide sind wählbar. Der Inhalt kommt ohne Lösungen aus `lernapp_folgeblatt`, nur solange das Arbeitsblatt freigegeben ist.

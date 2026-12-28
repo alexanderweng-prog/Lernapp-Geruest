@@ -4,7 +4,7 @@
    Auf der Seite einer Lektion gehen zusätzlich Zwischenstände an die Lehrperson (Live-Statistik), siehe zwischenstand(). */
 (() => {
   "use strict";
-  const V = "22";
+  const V = "23";
   const A = () => window.LernAuswertung;
   const L = () => window.Lernapp;
   const K_ENTWURF = "lernapp.blatt.entwurf.", K_FERTIG = "lernapp.blatt.fertig";
@@ -63,6 +63,32 @@
     return (antworten, fertig) => { if (aus || !code) return; warten = { a: JSON.parse(JSON.stringify(antworten)), f: !!fertig }; if (fertig) { clearTimeout(timer); timer = 0; senden(); } else planen(2000); };
   }
 
+  // ---------- Folgeblätter ----------
+  // Der Server schlägt nach der Abgabe eines vor; wählen darf man beide
+  const NAME = { leicht: "Nochmals üben", schwer: "Weiterdenken" };
+  const codeVon = (ctx) => ctx.code || A().code();
+  function folgeWahl(haupt, antworten, ctx) {
+    const { h } = L(), box = h("div", { class: "folge", hidden: "" }); let versuche = 0;
+    const holen = () => rpc("lernapp_folge", { b: haupt, c: codeVon(ctx), a: antworten }).then(r => {
+      if (!r || !NAME[r.vorschlag]) return; const andere = r.vorschlag === "leicht" ? "schwer" : "leicht";
+      const knopf = (s, art) => h("button", { class: "btn " + art, type: "button", onclick: () => folgeblatt(haupt, s, ctx) }, NAME[s]);
+      box.replaceChildren(h("p", {}, h("strong", {}, "Wie weiter? "), `Vorschlag für dich: ${NAME[r.vorschlag]}. Du darfst auch das andere Blatt wählen.`), h("div", { class: "row" }, knopf(r.vorschlag, "btn-primary"), knopf(andere, "btn-ghost")));
+      box.hidden = false;
+    }).catch(e => { if ((!e.status || e.status >= 500) && ++versuche < 5) setTimeout(() => { if (box.isConnected) holen(); }, 3000 * versuche); });
+    holen(); return box;
+  }
+  async function folgeblatt(haupt, s, ctx) {
+    const { h } = L(); if (ctx.vorFolge) ctx.vorFolge(haupt, s);
+    const zurueck = () => h("button", { class: "btn btn-ghost", type: "button", onclick: ctx.startseite }, "← Übersicht");
+    ctx.zeige(h("div", { class: "stack" }, zurueck(), h("p", { class: "muted" }, "Wird geladen …")));
+    let r, weg = false;
+    try { r = await rpc("lernapp_folgeblatt", { b: haupt, c: codeVon(ctx), w: s }); weg = !r; } catch (e) { r = null; }
+    if (ctx.gilt && !ctx.gilt(haupt, s)) return;
+    if (!r) { ctx.zeige(h("div", { class: "stack" }, zurueck(), h("div", { class: "hinweis-box" }, weg ? "Dieses Blatt ist nicht mehr freigegeben. Frag deine Lehrperson." : "Laden hat nicht geklappt. Prüfe die Verbindung."), weg ? null : h("button", { class: "btn", type: "button", onclick: () => folgeblatt(haupt, s, ctx) }, "Nochmals versuchen"))); return; }
+    blatt(r, { ...ctx, folge: { haupt, s } }); window.scrollTo(0, 0);
+  }
+  const andereStufe = (ctx, text, art) => { const s = ctx.folge.s === "leicht" ? "schwer" : "leicht"; return L().h("button", { class: "btn " + art, type: "button", onclick: () => folgeblatt(ctx.folge.haupt, s, ctx) }, text(NAME[s])); };
+
   // ---------- Startseite ----------
   function karte(ctx) {
     if (!A() || !A().aktiv()) return null;
@@ -104,7 +130,7 @@
       abgeben.disabled = true; abgeben.textContent = "Wird gesendet …";
       try {
         const r = await rpc("lernapp_abgeben", { b: b.id, c: ctx.code || A().code(), a: antworten });
-        const f = lies(K_FERTIG, {}); f[b.id + ":" + b.version] = 1; schreib(K_FERTIG, f);
+        const f = lies(K_FERTIG, {}); f[b.id + ":" + b.version] = { a: antworten }; schreib(K_FERTIG, f);
         schreib(entwurfKey, null); live(antworten, true);
         resultat(b, antworten, r && r.loesungen, ctx);
       } catch (e) {
@@ -116,9 +142,11 @@
     ctx.zeige(h("div", { class: "stack" },
       h("div", { class: "row between" },
         h("button", { class: "btn btn-ghost", type: "button", onclick: ctx.startseite }, "← Übersicht"),
-        h("span", { class: "muted" }, "Arbeitsblatt")),
+        ctx.folge ? andereStufe(ctx, n => `Lieber «${n}»`, "btn-ghost") : h("span", { class: "muted" }, "Arbeitsblatt")),
       h("h1", {}, b.titel),
+      b.einleitung ? h("p", { class: "card un-text" }, b.einleitung) : null,
       fertig ? h("p", { class: "card muted" }, "Du hast dieses Arbeitsblatt schon abgegeben. Gibst du es nochmals ab, sieht deine Lehrperson beide Abgaben.") : null,
+      fertig && fertig.a && !ctx.folge ? folgeWahl(b.id, fertig.a, ctx) : null,
       h("p", { class: "muted" }, "Anonym: Deine Lehrperson sieht nur, wie die Klasse pro Aufgabe abgeschnitten hat." + (ctx.live ? " Das sieht sie schon während dem Ausfüllen." : "")),
       knoten,
       b.aufgaben.some(a => a.typ === "offen") ? h("p", { class: "muted" }, "Schreibe in den Antworten keine Namen.") : null,
@@ -195,6 +223,8 @@
         h("div", { class: "note-gross" }, `${p} von ${max - b.aufgaben.filter(a => a.typ === "offen").reduce((s, a) => s + maxPunkte(a), 0)} P`),
         offen ? h("p", {}, `Dazu ${offen} offene ${offen === 1 ? "Aufgabe" : "Aufgaben"}, die deine Lehrperson bewertet.`) : null), ...karten);
     }
+    if (ctx.folge) teile.push(h("div", { class: "row" }, andereStufe(ctx, n => `Weiter mit «${n}»`, "btn-primary")));
+    else teile.splice(3, 0, folgeWahl(b.id, antworten, ctx));
     ctx.zeige(h("div", { class: "stack" }, teile));
   }
 
@@ -214,7 +244,7 @@
     return Object.keys(r).length ? r : null;
   }
   // rahmen: iframe mit dem Blatt; b: { id, version, aufgaben }; code: Klassencode; melde: kurze Meldung
-  function material(rahmen, b, code, melde) {
+  function material(rahmen, b, code, melde, ctx) {
     const key = K_MAT + b.id, wie = b.aufgaben.map(a => JSON.stringify(a)), alt = lies(key, null) || {};
     // Neue Fassung des Blatts: Antworten zu unveränderten Aufgaben mitnehmen
     const s = { wie, v: b.version, a: wie.map(w => { const i = (alt.wie || []).indexOf(w); return i >= 0 ? (alt.a || [])[i] || null : null; }), ab: alt.v === b.version ? alt.ab : null };
@@ -224,17 +254,20 @@
       return { art: r.offen ? "" : r.p === r.max ? "ok" : "nok", text: (r.offen ? "Bewertet deine Lehrperson." : `${r.p} von ${r.max} P`) + (t ? `\n${r.offen ? "Musterlösung" : "Lösung"}: ${t}` : "") }; });
     const zeigen = (mehr) => rahmen.contentWindow && rahmen.contentWindow.postMessage({ blatt: 1, zu: !!s.ab || ich.sendet, text: ich.sendet ? "Wird gesendet …" : s.ab ? "Abgegeben ✓" : "Abgeben", rueck: rueck(), ...mehr }, "*");
     const knopf = L().h("button", { class: "btn btn-primary", type: "button" });
+    // Platz für die Wahl des Folgeblatts, sichtbar sobald abgegeben ist
+    const platz = knopf.folge = L().h("div", { class: "folge-platz" });
+    const folgen = () => platz.replaceChildren(...(s.ab && ctx ? [folgeWahl(b.id, s.a, ctx)] : []));
     const beschriften = () => { knopf.textContent = ich.sendet ? "Wird gesendet …" : s.ab ? "Bearbeiten" : "Abgeben"; knopf.disabled = ich.sendet; };
     async function abgeben() {
       if (ich.sendet) return;
-      if (s.ab) { if (!confirm("Nochmals bearbeiten? Gibst du danach wieder ab, sieht deine Lehrperson beide Abgaben.")) return; s.ab = null; sichern(); live(s.a); beschriften(); zeigen(); return; }
+      if (s.ab) { if (!confirm("Nochmals bearbeiten? Gibst du danach wieder ab, sieht deine Lehrperson beide Abgaben.")) return; s.ab = null; sichern(); live(s.a); folgen(); beschriften(); zeigen(); return; }
       const leer = s.a.filter(x => x == null).length;
       if (leer === s.a.length) { melde("Du hast noch nichts ausgefüllt."); return; }
       if (!confirm(leer ? `${leer} ${leer === 1 ? "Aufgabe ist" : "Aufgaben sind"} noch leer. Trotzdem abgeben?` : "Arbeitsblatt abgeben?")) return;
       ich.sendet = true; beschriften(); zeigen();
       try {
         const r = await rpc("lernapp_abgeben", { b: b.id, c: code, a: s.a });
-        s.ab = { l: (r && r.loesungen) || null }; sichern(); live(s.a, true); melde("Abgegeben. Danke!");
+        s.ab = { l: (r && r.loesungen) || null }; sichern(); live(s.a, true); if (mat === ich) folgen(); melde("Abgegeben. Danke!");
       } catch (e) {
         melde(e.status ? "Abgeben geht nicht mehr: Das Arbeitsblatt ist gesperrt. Frag deine Lehrperson." : "Senden hat nicht geklappt (keine Verbindung?). Deine Antworten sind gespeichert. Versuche es nochmals.");
       }
@@ -248,10 +281,10 @@
       else if (d.was === "antwort" && b.aufgaben[d.i] && !s.ab && !ich.sendet) { s.a[d.i] = sauber(b.aufgaben[d.i], d.x); sichern(); live(s.a); }
     };
     if (!s.ab) live(s.a);
-    beschriften(); return knopf;
+    folgen(); beschriften(); return knopf;
   }
   addEventListener("message", (ev) => { if (mat) mat.empfang(ev); });
   const materialEnde = () => { mat = null; };
 
-  window.LernBlaetter = { karte, material, materialEnde, blatt, rpc, bewerte, version: V };
+  window.LernBlaetter = { folgeblatt, karte, material, materialEnde, blatt, rpc, bewerte, version: V };
 })();
