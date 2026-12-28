@@ -4,7 +4,7 @@
    Auf der Seite einer Lektion gehen zusätzlich Zwischenstände an die Lehrperson (Live-Statistik), siehe zwischenstand(). */
 (() => {
   "use strict";
-  const V = "23";
+  const V = "24";
   const A = () => window.LernAuswertung;
   const L = () => window.Lernapp;
   const K_ENTWURF = "lernapp.blatt.entwurf.", K_FERTIG = "lernapp.blatt.fertig";
@@ -243,13 +243,24 @@
     if (a.typ !== "mehrfach") { if (Array.isArray(x.n)) r.n = x.n.slice(0, 40).map(v => txt(v, 2)); if (x.text) r.text = txt(x.text, 1500); }
     return Object.keys(r).length ? r : null;
   }
+  // Kreuze in Tabellen (z. B. Ampel) gehen mit eigener zufälliger Kennung weg, getrennt von den Antworten. Die Lehrperson bekommt nur Summen.
+  function kreuzSender(b, code, s, sichern) {
+    let timer = 0, laeuft = false, pech = 0;
+    async function senden() {
+      timer = 0; if (laeuft || !code) return; laeuft = true; const x = Object.keys(s.k || {}), t = JSON.stringify(x);
+      try { await rpc("lernapp_kreuze_senden", { b: b.id, c: code, g: s.kg, x }); s.kw = t; sichern(); pech = 0; } catch { pech++; }
+      laeuft = false; if (JSON.stringify(Object.keys(s.k || {})) !== s.kw && pech < 6) planen(5000 * pech + 1500);
+    }
+    const planen = (ms) => { if (!timer) timer = setTimeout(senden, ms + Math.random() * 800); };
+    return () => { if (!s.kg) s.kg = [...crypto.getRandomValues(new Uint8Array(12))].map(v => v.toString(16).padStart(2, "0")).join(""); if (JSON.stringify(Object.keys(s.k || {})) !== (s.kw || "[]")) planen(2000); };
+  }
   // rahmen: iframe mit dem Blatt; b: { id, version, aufgaben }; code: Klassencode; melde: kurze Meldung
   function material(rahmen, b, code, melde, ctx) {
     const key = K_MAT + b.id, wie = b.aufgaben.map(a => JSON.stringify(a)), alt = lies(key, null) || {};
     // Neue Fassung des Blatts: Antworten zu unveränderten Aufgaben mitnehmen
-    const s = { wie, v: b.version, a: wie.map(w => { const i = (alt.wie || []).indexOf(w); return i >= 0 ? (alt.a || [])[i] || null : null; }), ab: alt.v === b.version ? alt.ab : null };
+    const s = { wie, v: b.version, a: wie.map(w => { const i = (alt.wie || []).indexOf(w); return i >= 0 ? (alt.a || [])[i] || null : null; }), ab: alt.v === b.version ? alt.ab : null, k: alt.k, kg: alt.kg, kw: alt.kw };
     const ich = mat = { sendet: false };
-    const live = zwischenstand(b, code), sichern = () => schreib(key, s);
+    const live = zwischenstand(b, code), sichern = () => schreib(key, s), kreuzeSenden = kreuzSender(b, code, s, sichern);
     const rueck = () => s.ab && s.ab.l && b.aufgaben.map((a, i) => { const l = s.ab.l[i], r = bewerte(a, l, s.a[i]), t = loesungText(a, l);
       return { art: r.offen ? "" : r.p === r.max ? "ok" : "nok", text: (r.offen ? "Bewertet deine Lehrperson." : `${r.p} von ${r.max} P`) + (t ? `\n${r.offen ? "Musterlösung" : "Lösung"}: ${t}` : "") }; });
     const zeigen = (mehr) => rahmen.contentWindow && rahmen.contentWindow.postMessage({ blatt: 1, zu: !!s.ab || ich.sendet, text: ich.sendet ? "Wird gesendet …" : s.ab ? "Abgegeben ✓" : "Abgeben", rueck: rueck(), ...mehr }, "*");
@@ -276,7 +287,9 @@
     knopf.addEventListener("click", abgeben);
     ich.empfang = (ev) => {
       const d = ev.data; if (!d || !d.blatt || ev.source !== rahmen.contentWindow) return;
-      if (d.was === "bereit") zeigen({ a: s.a });
+      if (d.was === "kreuze") {
+        if (d.x && typeof d.x === "object") { s.k = Object.fromEntries(Object.keys(d.x).slice(0, 400).map(n => [n.slice(0, 220), 1])); sichern(); kreuzeSenden(); } else { rahmen.contentWindow.postMessage({ kreuze: s.k || {} }, "*"); kreuzeSenden(); }
+      } else if (d.was === "bereit") zeigen({ a: s.a });
       else if (d.was === "abgeben" && !s.ab) abgeben();
       else if (d.was === "antwort" && b.aufgaben[d.i] && !s.ab && !ich.sendet) { s.a[d.i] = sauber(b.aufgaben[d.i], d.x); sichern(); live(s.a); }
     };

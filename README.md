@@ -137,3 +137,7 @@ Verwende nur Bilder, für die ihr Nutzungsrechte habt.
 ## Folgeblätter
 
 Hat ein Arbeitsblatt Folgeblätter, fragt die App nach der Abgabe `lernapp_folge` und zeigt den Vorschlag («Nochmals üben» oder «Weiterdenken»); beide sind wählbar. Der Inhalt kommt ohne Lösungen aus `lernapp_folgeblatt`, nur solange das Arbeitsblatt freigegeben ist.
+
+## Kästchen in Tabellen
+
+Kreuze (z. B. Ampel grün/gelb/rot) gehen über `lernapp_kreuze_senden` weg: ohne Namen, mit eigener zufälliger Kennung, getrennt von den Antworten. Die Lehrperson sieht nur Summen der Klasse, erst ab 5 Geräten.
