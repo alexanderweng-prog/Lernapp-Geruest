@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lernapp</title>
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
   <header class="topbar">
@@ -12,57 +12,21 @@
       <span class="brand-fach" id="brand-fach">Lern-App</span>
       <span class="brand-titel" id="brand-titel">Lernapp</span>
     </button>
-    <button class="btn btn-ghost" id="lp-btn" type="button">Lehrperson</button>
   </header>
 
   <main id="app" tabindex="-1"></main>
 
-  <dialog id="pw-dialog">
-    <form class="lp-form" id="pw-form">
-      <h2>Bereich Lehrperson</h2>
-      <p>Dieser Bereich ist mit einem Passwort geschützt.</p>
-      <label for="pw-eingabe" class="pw-label">Passwort</label>
-      <input type="password" id="pw-eingabe" class="pw-eingabe" autocomplete="current-password" required>
-      <p class="lp-meldung" id="pw-meldung" role="alert"></p>
-      <div class="lp-row end">
-        <button class="btn" type="button" id="pw-abbrechen">Abbrechen</button>
-        <button class="btn btn-primary" type="submit" id="pw-ok">Öffnen</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="lp-dialog">
-    <form method="dialog" class="lp-form">
-      <h2>Bereich Lehrperson</h2>
-      <p class="muted" id="lp-quelle"></p>
-
-      <h3>Material</h3>
-      <p>Kapitel, Lernkarten, Übungen, Sortieraufgaben und Probetest werden nur über die Planungs-App und den Workflow geändert
-        (Lern-App-Paket freigeben, der Workflow überträgt es in <code>inhalt/thema.js</code>). Hier ist keine Bearbeitung möglich.</p>
-      <p class="lp-meldung" id="lp-meldung" role="status"></p>
-
-      <div class="lp-row">
-        <button class="btn" type="button" id="lp-fortschritt">Lernfortschritt löschen</button>
-      </div>
-
-      <div class="lp-row end">
-        <button class="btn" type="button" id="lp-sperren" hidden>Sperren</button>
-        <button class="btn btn-primary" value="close">Schliessen</button>
-      </div>
-    </form>
-  </dialog>
-
-  <script src="inhalt/thema.js?v=24"></script>
-  <script src="gemeinsam.js?v=24"></script>
-  <script src="spiel.js?v=24"></script>
-  <script src="auswertung.js?v=24"></script>
-  <script src="blaetter.js?v=24"></script>
-  <script src="inhalte.js?v=24"></script>
-  <script src="app.js?v=24"></script>
+  <script src="inhalt/thema.js?v=25"></script>
+  <script src="gemeinsam.js?v=25"></script>
+  <script src="spiel.js?v=25"></script>
+  <script src="auswertung.js?v=25"></script>
+  <script src="blaetter.js?v=25"></script>
+  <script src="inhalte.js?v=25"></script>
+  <script src="app.js?v=25"></script>
   <script>
     // Prüft, ob alle Programmdateien zur gleichen Version gehören
     (function () {
-      var v = "24";
+      var v = "25";
       var ok = window.Lernapp && window.Lernapp.version === v &&
                window.LernSpiel && window.LernSpiel.version === v &&
                window.LernappVersion === v &&

@@ -77,18 +77,6 @@ Mit Klassencode zeigt die Startseite freigegebene Arbeitsblätter (`blaetter.js`
 
 `inhalte.js` lädt mit Klassencode über die Supabase-Funktion `lernapp_stand` den Titel der Klasse, die freigegebenen Inhalte aller Lektionen und den Bereich pro Kapitel, und fügt sie zum Gerüst hinzu: Kapitel nach id, Karten nach Titel, Fragen nach Text, ohne Doppel. Fehlerhafte Inhalte einer Lektion werden ausgelassen. Der zuletzt geladene Stand bleibt im Browser und gilt auch offline oder wenn Supabase pausiert. Der Titel der Klasse wird nur angezeigt; der gespeicherte Lernfortschritt hängt weiter an `titel`/`fach` in `thema.js`.
 
-## Lehrerbereich mit Passwort
-
-Der Bereich «Lehrperson» (Fortschritt löschen) ist mit einem Passwort geschützt.
-Gespeichert wird nur ein Prüfwert (gesalzen, 20 000-mal SHA-256), nicht das Passwort selbst.
-Nach dem Entsperren bleibt der Bereich offen, bis der Browser-Tab geschlossen oder «Sperren» geklickt wird.
-
-Passwort ändern: über den Workflow (neuer Prüfwert in `inhalt/thema.js` unter `lehrperson`).
-
-Grenzen: Die App läuft ganz im Browser. Wer sich mit Webentwicklung auskennt, kann einen solchen Schutz umgehen.
-Er hält Schülerinnen und Schüler aus dem Lehrerbereich fern, ist aber kein Hochsicherheitsschutz.
-Änderungen im Lehrerbereich betreffen ohnehin nur den eigenen Browser, nie die veröffentlichte Version.
-
 ## Online-Version
 
 Online: https://alexanderweng-prog.github.io/Lernapp-Geruest/ – GitHub Pages baut die Seite bei jedem Push auf `main` neu (1–2 Minuten). Pushes braucht es nur noch für Änderungen am Programm, nicht für Inhalte.

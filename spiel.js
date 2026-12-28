@@ -885,5 +885,5 @@
     });
   }
 
-  window.LernSpiel = { flug, faenger, jagd, turm, sortieren, stopp, version: "24" };
+  window.LernSpiel = { flug, faenger, jagd, turm, sortieren, stopp, version: "25" };
 })();

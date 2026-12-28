@@ -1,8 +1,8 @@
 (() => {
   "use strict";
-  window.LernappVersion = "24";
+  window.LernappVersion = "25";
 
-  const { speicher, h, mischen, pruefeMaterial, parseDatei, herunterladen, K_MATERIAL, passwort } = window.Lernapp;
+  const { speicher, h, mischen, pruefeMaterial, K_MATERIAL } = window.Lernapp;
 
   // Inhalt kommt nur aus inhalt/thema.js (Änderungen nur über die Planungs-App).
   // Früher im Browser gespeichertes eigenes Material wird entfernt.
@@ -1014,62 +1014,6 @@
         h("button", { class: "btn btn-primary", type: "button", onclick: probetestStart }, "Nochmals versuchen"),
         h("button", { class: "btn", type: "button", onclick: startseite }, "Zur Übersicht"))));
   }
-
-  // ---------- Bereich Lehrperson ----------
-  const dlg = document.getElementById("lp-dialog");
-  const meldung = document.getElementById("lp-meldung");
-  const melde = (t, art) => { meldung.textContent = t; meldung.className = "lp-meldung " + (art || ""); };
-  // Passwortschutz: gilt das Passwort aus dem aktiven Material, sonst das aus inhalt/thema.js
-  const lpSchutz = (() => {
-    const gueltig = (x) => x && x.salz && x.pruefwert ? x : null;
-    if (M.lehrperson && M.lehrperson.aus) return null; // im Editor bewusst entfernt
-    return gueltig(M.lehrperson) || gueltig((window.LERNINHALT || {}).lehrperson);
-  })();
-  const K_OFFEN = "lernapp.lp-offen";
-  const istOffen = () => { if (!lpSchutz) return true; try { return sessionStorage.getItem(K_OFFEN) === lpSchutz.pruefwert; } catch { return false; } };
-  const merkeOffen = (an) => { try { an ? sessionStorage.setItem(K_OFFEN, lpSchutz.pruefwert) : sessionStorage.removeItem(K_OFFEN); } catch { /* ignorieren */ } };
-
-  function lpOeffnen() {
-    document.getElementById("lp-quelle").textContent = `Aktiv: «${M.titel}» aus inhalt/thema.js.` +
-      (lpSchutz ? "" : " Achtung: Kein Passwort festgelegt.");
-    document.getElementById("lp-sperren").hidden = !lpSchutz;
-    melde("");
-    dlg.showModal();
-  }
-  const pwDlg = document.getElementById("pw-dialog");
-  const pwEingabe = document.getElementById("pw-eingabe");
-  const pwMeldung = document.getElementById("pw-meldung");
-  let fehlversuche = 0;
-  document.getElementById("lp-btn").addEventListener("click", () => {
-    if (istOffen()) { lpOeffnen(); return; }
-    pwEingabe.value = ""; pwMeldung.textContent = ""; pwMeldung.className = "lp-meldung";
-    pwDlg.showModal(); pwEingabe.focus();
-  });
-  document.getElementById("pw-abbrechen").addEventListener("click", () => pwDlg.close());
-  document.getElementById("pw-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const ok = document.getElementById("pw-ok");
-    ok.disabled = true; pwMeldung.textContent = "Wird geprüft …"; pwMeldung.className = "lp-meldung";
-    setTimeout(() => {
-      if (passwort.pruefen(pwEingabe.value, lpSchutz)) {
-        fehlversuche = 0; merkeOffen(true); ok.disabled = false; pwDlg.close(); lpOeffnen(); return;
-      }
-      fehlversuche++;
-      const warten = Math.min(30, fehlversuche >= 3 ? 2 ** (fehlversuche - 2) : 0);
-      pwMeldung.className = "lp-meldung fehler";
-      pwMeldung.textContent = warten ? `Falsches Passwort. Bitte ${warten} Sekunden warten.` : "Falsches Passwort.";
-      pwEingabe.select();
-      setTimeout(() => { ok.disabled = false; }, warten * 1000);
-    }, 30);
-  });
-  document.getElementById("lp-sperren").addEventListener("click", () => { merkeOffen(false); dlg.close(); });
-  document.getElementById("lp-fortschritt").addEventListener("click", () => {
-    if (!confirm("Lernfortschritt für dieses Material in diesem Browser löschen?")) return;
-    speicher.loeschen(K_FORTSCHRITT);
-    fortschritt = { gelernt: {}, uebung: {}, tests: [] };
-    melde("Lernfortschritt gelöscht.", "ok");
-    startseite();
-  });
 
   // ---------- Start ----------
   document.getElementById("home-btn").addEventListener("click", () => { stoppeTimer(); if (window.LernSpiel) window.LernSpiel.stopp(); startseite(); });

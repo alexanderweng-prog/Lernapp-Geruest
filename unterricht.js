@@ -4,7 +4,7 @@
    mit einer zufälligen Kennung pro Blatt an die Lehrperson (blaetter.js, zwischenstand). */
 (() => {
   "use strict";
-  const V = "24";
+  const V = "25";
   const { h } = window.Lernapp, B = window.LernBlaetter;
   const CODE_RE = /^u-[a-z0-9]{10,24}$/, K_LETZTE = "lernapp.unterricht.letzte";
   const app = document.getElementById("app"), netz = document.getElementById("un-netz"), meldung = document.getElementById("un-meldung");
