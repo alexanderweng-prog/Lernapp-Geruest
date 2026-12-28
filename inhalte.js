@@ -5,7 +5,7 @@
    Zusammenführen wie im Workflow (lektion.mjs): Kapitel nach id, Karten nach Titel, Fragen nach Text, ohne Doppel. */
 (() => {
   "use strict";
-  const V = "25";
+  const V = "26";
   const A = window.LernAuswertung;
   const M = window.LERNINHALT;
   if (!M || !A) { window.LernInhalte = { version: V }; return; }
@@ -14,7 +14,8 @@
   const lies = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
   const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* voll oder gesperrt */ } };
   const norm = (s) => String(s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
-  const ID_RE = /^[a-z0-9-]{1,60}$/;
+  // Kennung wie in der Planungs-App (kapId): «Sexualkunde» wird «sexualkunde», statt dass der Inhalt verschwindet
+  const kennung = (s) => /^[a-z0-9-]{1,60}$/.test(s || "") ? s : String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "thema";
 
   // Titel der Klasse nur zur Anzeige (M.titel bleibt: daran hängt der gespeicherte Lernfortschritt)
   const titelSetzen = (t) => { const x = String(t || "").trim().slice(0, 60); if (x) M.klassenTitel = x; else delete M.klassenTitel; };
@@ -22,8 +23,9 @@
     const m = JSON.parse(JSON.stringify(BASIS));
     let neu = 0;
     for (const z of zeilen || []) {
-      const l = z && z.inhalt;
-      if (!l || !l.kapitel || !ID_RE.test(String(l.kapitel.id || "")) || !l.kapitel.titel) continue;
+      const l0 = z && z.inhalt;
+      if (!l0 || !l0.kapitel || !l0.kapitel.titel) continue;
+      const l = { ...l0, kapitel: { ...l0.kapitel, id: kennung(String(l0.kapitel.id || l0.kapitel.titel)) } };
       const vorher = JSON.stringify(m), nochmals = l.kapitel.id === "nochmals";
       // «Nochmals üben» (Wiederholung aus der Planungs-App): Die Frage zieht aus ihrem Kapitel hierher um, damit sie nicht doppelt kommt
       if (nochmals) { const hier = new Set((l.uebungen || []).map(u => norm(u && u.frage))); m.uebungen = m.uebungen.filter(u => !hier.has(norm(u.frage))); }
