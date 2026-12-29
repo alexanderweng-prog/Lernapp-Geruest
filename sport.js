@@ -311,5 +311,5 @@
     });
   }
 
-  Object.assign(L, { fussball, elfmeter, huhn, sportVersion: "28" });
+  Object.assign(L, { fussball, elfmeter, huhn, sportVersion: "29" });
 })();

@@ -444,3 +444,20 @@ dialog::backdrop { background: rgba(10, 15, 30, .5); }
 #pk-meldung.da { transform: translate(-50%, 0); visibility: visible; }
 #pk-meldung .pk-icon { font-size: 2rem; }
 @media (prefers-reduced-motion: reduce) { #pk-meldung { transition: none; } }
+
+/* ---------- Klassenziel ---------- */
+.ziel-karte { border: 2px solid var(--ok); }
+.ziel-balken { height: 16px; }
+
+/* ---------- Tagesaufgabe und Hund ---------- */
+.tag-karte { border: 2px solid var(--accent); }
+.hund-buehne { display: flex; justify-content: center; }
+.hund-gross { width: min(240px, 60vw); }
+.hund-bild { display: block; }
+.hund-bild svg { display: block; width: 100%; height: auto; }
+.hund-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+.hund-wahl { font: inherit; font-size: .85rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; min-height: 130px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.hund-wahl .hund-bild { width: 72px; }
+.hund-wahl.an { border: 2px solid var(--primary); }
+.hund-wahl:disabled { cursor: default; }
+.hund-wahl:disabled .hund-bild { filter: grayscale(1); opacity: .45; }

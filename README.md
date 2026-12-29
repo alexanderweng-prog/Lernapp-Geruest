@@ -72,6 +72,13 @@ Wird die App mit einem Klassencode geöffnet (`…/?klasse=CODE`), meldet sie pr
 
 `punkte.js`: 100 Punkte pro richtige Antwort bei «Lernen & Spielen», beim Üben und im Probetest dazu der Lern-Bonus (Standard 5 %, in der Planungs-App pro Klasse einstellbar oder ganz aus). Dieselbe Frage gibt am gleichen Tag nur noch rund 10 Punkte. Offene Fragen und die Spiele selbst geben keine. Alles bleibt auf dem Gerät, es wird nichts gesendet.
 
+- **Tagesaufgabe:** 5 Fragen pro Tag, zuerst zuletzt falsche, dann solche, die mindestens 7 Tage zurückliegen, dann neue. Falsche kommen nochmals. Danach 100 Extrapunkte. Erscheint ab 5 geschlossenen Fragen.
+- **Hund gestalten** (`hund.js`): Fell, Kopf, Brille, Hals. Freigeschaltet nach Gesamtpunkten, es werden keine Punkte ausgegeben. Nur mit dem gezeichneten Hund, nicht mit eigenem `begleiter.bild`.
+
+## Klassenziel (optional)
+
+`ziel.js`: Die Klasse sammelt gemeinsam richtige Antworten. Anzahl, Belohnung und Zeitraum setzt die Lehrperson in der Planungs-App (`{ ziel: { anzahl, belohnung, ab, bis } }`). Die Supabase-Funktion `lernapp_ziel` gibt nur die Gesamtzahl der Klasse zurück; jede Aufgabe zählt höchstens 25-mal pro Tag, damit nicht eine Person das Ziel allein durchklickt.
+
 ## Digitale Arbeitsblätter (optional)
 
 Auf der Seite einer Lektion (`unterricht.html`) sind auch normale Arbeitsblätter ausfüllbar: Das Blatt läuft in einem abgeschotteten Rahmen, `blaetter.js` speichert den Entwurf auf dem Gerät und sendet die Abgabe.

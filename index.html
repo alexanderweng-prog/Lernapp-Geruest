@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lernapp</title>
-  <link rel="stylesheet" href="style.css?v=28">
+  <link rel="stylesheet" href="style.css?v=29">
 </head>
 <body>
   <header class="topbar">
@@ -16,25 +16,29 @@
 
   <main id="app" tabindex="-1"></main>
 
-  <script src="inhalt/thema.js?v=28"></script>
-  <script src="gemeinsam.js?v=28"></script>
-  <script src="spiel.js?v=28"></script>
-  <script src="sport.js?v=28"></script>
-  <script src="auswertung.js?v=28"></script>
-  <script src="punkte.js?v=28"></script>
-  <script src="blaetter.js?v=28"></script>
-  <script src="inhalte.js?v=28"></script>
-  <script src="app.js?v=28"></script>
+  <script src="inhalt/thema.js?v=29"></script>
+  <script src="gemeinsam.js?v=29"></script>
+  <script src="spiel.js?v=29"></script>
+  <script src="sport.js?v=29"></script>
+  <script src="auswertung.js?v=29"></script>
+  <script src="hund.js?v=29"></script>
+  <script src="punkte.js?v=29"></script>
+  <script src="ziel.js?v=29"></script>
+  <script src="blaetter.js?v=29"></script>
+  <script src="inhalte.js?v=29"></script>
+  <script src="app.js?v=29"></script>
   <script>
     // Prüft, ob alle Programmdateien zur gleichen Version gehören
     (function () {
-      var v = "28";
+      var v = "29";
       var ok = window.Lernapp && window.Lernapp.version === v &&
                window.LernSpiel && window.LernSpiel.version === v && window.LernSpiel.sportVersion === v &&
                window.LernappVersion === v &&
                window.LernAuswertung && window.LernAuswertung.version === v &&
                window.LernBlaetter && window.LernBlaetter.version === v &&
                window.LernPunkte && window.LernPunkte.version === v &&
+               window.LernHund && window.LernHund.version === v &&
+               window.LernZiel && window.LernZiel.version === v &&
                window.LernInhalte && window.LernInhalte.version === v;
       if (ok) return;
       var d = document.createElement("div");

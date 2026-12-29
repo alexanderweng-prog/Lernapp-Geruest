@@ -32,7 +32,7 @@ window.LERNINHALT = {
   "begleiter": {
     "name": "Begleiter",
     "bild": "",
-    "zeigen": false
+    "zeigen": true
   },
   "spiel": {
     "fragenProRunde": 3,

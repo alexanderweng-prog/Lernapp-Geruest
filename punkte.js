@@ -36,6 +36,8 @@
     ["test1", "📝", "Gut vorbereitet", "Einen Probetest gemacht", 1, zaehler("tests")],
     ["test5", "🏅", "Starke Note", "Note 5 oder besser im Probetest", 1, zaehler("note5")],
     ["test+", "📈", "Verbessert", "Einen Probetest wiederholt und besser abgeschnitten", 1, zaehler("besser")],
+    ["tag5", "☀️", "Tagwerk", "5 Tagesaufgaben geschafft", 5, zaehler("tagesaufgaben")],
+    ["tag30", "🌞", "Ausdauer", "30 Tagesaufgaben geschafft", 30, zaehler("tagesaufgaben")],
     ["spiele", "🎮", "Vielseitig", "5 verschiedene Spiele gespielt", 5, () => Object.keys(p.spiele || {}).length],
     ["rekord", "🔥", "Rekordjäger", "10 eigene Spielrekorde gebrochen", 10, zaehler("rekorde")]
   ].map(([id, icon, name, text, ziel, stand]) => ({ id, icon, name, text, ziel, stand }));
@@ -51,10 +53,49 @@
   }
   function pruefen(vorher) {
     for (const [icon, name, ab] of POKALE) if (vorher < ab && p.punkte >= ab) melde(icon, name + "!", `Du hast ${zahl(ab)} Punkte erreicht.`);
+    if (hundDa) { const n = window.LernHund.neu(vorher, p.punkte); if (n.length) melde("🐶", "Neu für deinen Hund", n.join(", ")); }
     for (const a of ABZEICHEN) if (!p.abz[a.id] && a.stand() >= a.ziel) { p.abz[a.id] = heute(); melde(a.icon, "Abzeichen: " + a.name, a.text); }
     sichern(); anzeigen();
   }
   const tagMerken = () => { const t = heute(); if (!p.tage.includes(t)) p.tage = [...p.tage, t].slice(-400); };
+
+  // ---------- Tagesaufgabe ----------
+  // Bis 5 Fragen: zuerst solche, die zuletzt falsch waren, dann lange nicht geübte, dann neue. Unterbrochen? Es geht mit dem Rest weiter.
+  const TAGES = 5, TAGBONUS = 100;
+  const tag = () => p.tag && p.tag.t === heute() ? p.tag : { t: heute(), n: 0 };
+  function tagFragen(pool, zahl) {
+    const t = heute(), rang = (f) => { const e = p.fragen[kennung(f)] || {}; return e.f ? 0 : e.r === t ? 4 : e.r && t - e.r >= 7 ? 1 : !e.r ? 2 : 3; };
+    return window.Lernapp.mischen(pool).map(f => [rang(f), f]).sort((a, b) => a[0] - b[0]).slice(0, zahl).map(x => x[1]);
+  }
+  function tagKarte(alle, los) {
+    const pool = alle.filter(f => f.typ !== "offen"), g = tag(); if (!cfg().an || pool.length < TAGES) return null;
+    if (g.fertig) return h("article", { class: "card tag-karte" }, h("h3", {}, "☀️ Tagesaufgabe"), h("p", {}, "✅ Für heute geschafft. Morgen gibt es neue Fragen."));
+    return h("article", { class: "card tag-karte" }, h("h3", {}, "☀️ Tagesaufgabe"), h("p", {}, g.n ? `Noch ${TAGES - g.n} von ${TAGES} Fragen, dann bekommst du ${TAGBONUS} Extrapunkte.` : `${TAGES} Fragen, etwa 5 Minuten, ${TAGBONUS} Extrapunkte.`),
+      h("button", { class: "btn btn-primary", type: "button", onclick: () => los(tagFragen(pool, TAGES - tag().n || TAGES)) }, g.n ? "Weitermachen" : "Tagesaufgabe starten"));
+  }
+  // Nach jeder richtigen Antwort der Tagesaufgabe; gibt beim Abschluss die Extrapunkte zurück
+  function tagPlus() {
+    const g = tag(); if (!cfg().an || g.fertig) return 0; g.n++; p.tag = g; if (g.n < TAGES) { sichern(); return 0; }
+    const v = p.punkte; g.fertig = 1; plus("tagesaufgaben"); p.punkte += TAGBONUS; pruefen(v); return TAGBONUS;
+  }
+
+  // ---------- Hund ----------
+  let hundDa = false;
+  const look = () => window.LernHund.look(cfg().an ? p.look : null, p.punkte);
+  function hundSeite(zeige, startseite) {
+    const H = window.LernHund, l = look(), bild = (x) => { const b = h("span", { class: "hund-bild" }); b.innerHTML = H.svg(x).replace('role="img" aria-label="Hund"', 'aria-hidden="true"'); return b; };
+    const gross = h("div", { class: "hund-gross", role: "img", "aria-label": "Dein Hund" }, bild(l));
+    const zeichne = (fokus) => { hundSeite(zeige, startseite); if (fokus) { const e = document.querySelector(`[data-hund="${fokus}"]`); if (e) e.focus({ preventScroll: true }); } };
+    const y = window.scrollY, war = document.querySelector(".hund-seite");
+    zeige(h("div", { class: "stack hund-seite" },
+      h("div", { class: "row between" }, h("button", { class: "btn btn-ghost", type: "button", onclick: () => auf() }, "← Sammlung"), h("span", { class: "muted" }, `${zahl(p.punkte)} Punkte`)),
+      h("h1", {}, "Dein Hund"), h("article", { class: "card hund-buehne" }, gross), h("p", { class: "muted" }, "Neue Sachen bekommst du mit deinen Punkten. Du gibst dabei keine Punkte aus."),
+      Object.entries(H.TEILE).map(([art, t]) => h("section", {}, h("h2", {}, t.name), h("div", { class: "hund-raster" }, t.wahl.map(([id, name, ab]) => {
+        const frei = p.punkte >= ab, an = l[art] === id;
+        return h("button", { type: "button", class: "hund-wahl" + (an ? " an" : ""), disabled: !frei, "aria-pressed": an ? "true" : "false", "data-hund": art + "-" + id, onclick: () => { p.look = { ...l, [art]: id }; sichern(); zeichne(art + "-" + id); } },
+          bild({ ...l, [art]: id }), h("strong", {}, name), h("span", { class: "muted" }, frei ? (an ? "Gewählt ✓" : "") : `🔒 ab ${zahl(ab)}`)); }))))));
+    if (war) window.scrollTo(0, y);
+  }
 
   // ---------- Ereignisse aus app.js ----------
   // Gibt die Punkte für diese Antwort zurück. Offene Fragen bewerten die Lernenden selbst, darum gibt es dort keine Punkte.
@@ -78,7 +119,7 @@
 
   // ---------- Anzeige ----------
   const pokal = () => POKALE.filter(x => p.punkte >= x[2]).pop(), nach = () => POKALE.find(x => p.punkte < x[2]);
-  let auf = null;
+  let auf = null, aufHund = null;
   function anzeigen() {
     let b = document.getElementById("pk-knopf"); if (!cfg().an) { if (b) b.remove(); return; }
     if (!b) { b = h("button", { id: "pk-knopf", type: "button", class: "pk-knopf", onclick: () => auf && auf() }); document.querySelector(".topbar").append(b); }
@@ -90,22 +131,23 @@
   function startkarte() {
     anzeigen(); if (!cfg().an) return null;
     return h("article", { class: "card pk-karte" }, h("h3", {}, "🏆 Deine Sammlung"), h("p", {}, h("strong", {}, `${zahl(p.punkte)} Punkte`), ` · ${anzahl()} von ${ABZEICHEN.length} Abzeichen`), naechsterPokal(),
-      h("button", { class: "btn", type: "button", onclick: () => auf() }, "Pokale und Abzeichen ansehen"));
+      h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: () => auf() }, "Pokale und Abzeichen ansehen"), hundDa ? h("button", { class: "btn", type: "button", onclick: () => aufHund() }, "🐶 Hund gestalten") : null));
   }
   function seite(zeige, startseite) {
     const { bonus } = cfg();
     zeige(h("div", { class: "stack" },
       h("div", { class: "row between" }, h("button", { class: "btn btn-ghost", type: "button", onclick: startseite }, "← Übersicht"), h("span", { class: "muted" }, "Sammlung")),
       h("article", { class: "card resultat" }, h("p", { class: "muted" }, "Deine Punkte"), h("div", { class: "note-gross" }, zahl(p.punkte)), naechsterPokal()),
+      hundDa ? h("div", { class: "row" }, h("button", { class: "btn btn-primary", type: "button", onclick: () => aufHund() }, "🐶 Hund gestalten")) : null,
       h("h2", {}, "Pokale"),
       h("div", { class: "pk-raster" }, POKALE.map(([icon, name, ab]) => h("div", { class: "pk-feld" + (p.punkte >= ab ? " hat" : "") }, h("span", { class: "pk-icon", "aria-hidden": "true" }, icon), h("strong", {}, name), h("span", { class: "muted" }, p.punkte >= ab ? "Gewonnen ✓" : `ab ${zahl(ab)} Punkten`)))),
       h("h2", {}, `Abzeichen (${anzahl()} von ${ABZEICHEN.length})`),
       h("div", { class: "pk-raster" }, ABZEICHEN.map(a => { const hat = !!p.abz[a.id], s = Math.min(a.stand(), a.ziel); return h("div", { class: "pk-feld" + (hat ? " hat" : "") }, h("span", { class: "pk-icon", "aria-hidden": "true" }, a.icon), h("strong", {}, a.name), h("span", { class: "muted" }, a.text), h("span", { class: "pk-stand" }, hat ? "Geschafft ✓" : `${s} von ${a.ziel}`)); })),
       h("details", { class: "card" }, h("summary", {}, h("strong", {}, "So bekommst du Punkte")), h("ul", {},
         h("li", {}, `Üben und Probetest: ${Math.round(BASIS * (1 + bonus / 100))} Punkte pro richtige Antwort`), h("li", {}, `Lernen & Spielen: ${BASIS} Punkte pro richtige Antwort`),
-        h("li", {}, `Dieselbe Frage am gleichen Tag nochmals: rund ${WIEDER} Punkte. Am nächsten Tag zählt sie wieder voll.`), h("li", {}, `Neue Lernkarte: ${KARTE} Punkte`),
+        h("li", {}, `Dieselbe Frage am gleichen Tag nochmals: rund ${WIEDER} Punkte. Am nächsten Tag zählt sie wieder voll.`), h("li", {}, `Neue Lernkarte: ${KARTE} Punkte`), h("li", {}, `Tagesaufgabe geschafft: ${TAGBONUS} Punkte zusätzlich`),
         h("li", {}, "Offene Fragen und die Spiele selbst geben keine Punkte. Mit Spielen sammelst du Rekorde und Abzeichen.")),
         h("p", { class: "muted" }, "Punkte und Abzeichen sind nur auf diesem Gerät gespeichert. Niemand sonst sieht sie."))));
   }
-  window.LernPunkte = { antwort, karte, uebung, test, spiel, startkarte, anzeigen, text: (n) => n ? `+${zahl(n)} Punkte ⭐ ` : "", verbinden: (zeige, start, vorher) => { auf = () => { if (vorher() !== false) seite(zeige, start); }; anzeigen(); }, version: "28" };
+  window.LernPunkte = { antwort, karte, uebung, test, spiel, startkarte, tagKarte, tagPlus, look, anzeigen, text: (n) => n ? `+${zahl(n)} Punkte ⭐ ` : "", verbinden: (zeige, start, hund, vorher) => { hundDa = hund; auf = () => { if (vorher() !== false) seite(zeige, start); }; aufHund = () => hundSeite(zeige, start); anzeigen(); }, version: "29" };
 })();

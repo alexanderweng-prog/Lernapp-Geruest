@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  window.LernappVersion = "28";
+  window.LernappVersion = "29";
 
   const { speicher, h, mischen, pruefeMaterial, K_MATERIAL } = window.Lernapp;
 
@@ -78,30 +78,11 @@
   // Eigene, neutrale Zeichnung. Eigenes Bild: begleiter.bild im Material.
   const begl = (M && M.begleiter) || {};
   const begleiterAn = begl.zeigen !== false;
-  const HUND_SVG = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Hund">
-      <ellipse cx="58" cy="113" rx="36" ry="5" fill="#000" opacity=".12"/>
-      <path class="hund-schwanz" d="M30 90 Q12 80 15 60" stroke="#c98b4f" stroke-width="8" fill="none" stroke-linecap="round"/>
-      <ellipse cx="38" cy="104" rx="13" ry="7" fill="#d9a25f"/>
-      <ellipse cx="50" cy="90" rx="27" ry="19" fill="#e8b878"/>
-      <ellipse cx="67" cy="86" rx="12" ry="15" fill="#f6e3c3"/>
-      <rect x="58" y="90" width="10" height="20" rx="5" fill="#e8b878"/>
-      <rect x="71" y="90" width="10" height="20" rx="5" fill="#e8b878"/>
-      <ellipse cx="63" cy="110" rx="7" ry="4" fill="#f6e3c3"/><ellipse cx="76" cy="110" rx="7" ry="4" fill="#f6e3c3"/>
-      <circle cx="74" cy="52" r="22" fill="#e8b878"/>
-      <path d="M58 70 Q72 79 88 69" stroke="#d32f2f" stroke-width="6" fill="none" stroke-linecap="round"/>
-      <circle cx="73" cy="79" r="4.5" fill="#f5b83d" stroke="#b9850f" stroke-width="1"/>
-      <ellipse cx="90" cy="60" rx="14" ry="10" fill="#f6e3c3"/>
-      <ellipse cx="101" cy="55" rx="5.5" ry="4.5" fill="#1c2233"/>
-      <path d="M91 67 Q95 71 100 66" stroke="#1c2233" stroke-width="2" fill="none" stroke-linecap="round"/>
-      <path d="M93 69 Q96 79 99 68" fill="#ef6f7a"/>
-      <circle cx="80" cy="45" r="4.2" fill="#1c2233"/><circle cx="81.4" cy="43.6" r="1.4" fill="#fff"/>
-      <path d="M62 32 Q46 34 50 64 Q60 62 67 43 Z" fill="#a8693a"/>
-    </svg>`;
-  const hundQuelle = () => begl.bild || "data:image/svg+xml;charset=utf-8," + encodeURIComponent(HUND_SVG.trim());
+  const hundSvg = () => window.LernHund.svg(PK.look()); // Aussehen: hund.js
+  const hundQuelle = () => begl.bild || "data:image/svg+xml;charset=utf-8," + encodeURIComponent(hundSvg().trim());
   function hundFigur(freut) {
     const box = h("div", { class: "begleiter-figur" + (freut ? " freut" : "") });
-    const svg = () => { box.innerHTML = HUND_SVG; };
+    const svg = () => { box.innerHTML = hundSvg(); };
     if (begl.bild) {
       const img = h("img", { src: begl.bild, alt: begl.name || "Hund" });
       img.addEventListener("error", svg, { once: true });
@@ -172,6 +153,8 @@
     zeige(h("div", { class: "stack" },
       sprechblase(masko.begruessung || `Willkommen! Heute lernst du: ${M.titel}.`, { hopp: true }),
       h("h1", {}, M.titel),
+      window.LernZiel ? window.LernZiel.karte() : null,
+      PK.tagKarte(aktiveUebungen(), (fragen) => ueben(null, fragen)),
       h("div", { class: "grid" }, karten),
       repBereich,
       alleUebungen ? h("div", { class: "row" },
@@ -320,11 +303,12 @@
   }
 
   // ---------- Üben ----------
-  function ueben(k) {
-    const pool = k ? (M.uebungen || []).filter(f => f.kapitel === k.id) : aktiveUebungen();
-    const fragen = mischen(pool);
+  // tages: Fragen der Tagesaufgabe. Falsche kommen am Schluss nochmals, bis alle richtig sind.
+  function ueben(k, tages) {
+    const pool = tages || (k ? (M.uebungen || []).filter(f => f.kapitel === k.id) : aktiveUebungen());
+    const fragen = tages ? tages.slice() : mischen(pool);
     let i = 0, richtigeAnzahl = 0, summe = 0;
-    const kapitelName = k ? k.titel : "Gemischt";
+    const kapitelName = tages ? "Tagesaufgabe" : k ? k.titel : "Gemischt";
 
     function schritt() {
       const f = fragen[i];
@@ -350,11 +334,11 @@
           return;
         }
         w.sperren();
-        if (r.richtig) richtigeAnzahl++;
+        if (r.richtig) richtigeAnzahl++; else if (tages) { fragen.push(f); weiter.textContent = "Nächste Frage →"; }
         window.LernAuswertung && window.LernAuswertung.melden(f, r.richtig, "ueben");
-        const pkt = PK.antwort(f, r.richtig, "ueben"); summe += pkt;
+        const pkt = PK.antwort(f, r.richtig, "ueben"); summe += pkt; if (tages && r.richtig) summe += PK.tagPlus();
         feedback.replaceChildren(h("div", { class: "feedback " + (r.richtig ? "ok" : "nok") },
-          h("strong", {}, r.richtig ? "Richtig! " + PK.text(pkt) : "Nicht ganz. "), f.erklaerung || ""));
+          h("strong", {}, r.richtig ? "Richtig! " + PK.text(pkt) : tages ? "Nicht ganz. Diese Frage kommt am Schluss nochmals. " : "Nicht ganz. "), f.erklaerung || ""));
         blaseBox.replaceChildren(sprechblase(r.richtig ? lob() : trost(), { klein: true, hopp: r.richtig }));
         weiter.hidden = false;
         weiter.focus();
@@ -363,13 +347,20 @@
       zeige(h("div", { class: "stack" },
         h("div", { class: "row between" },
           h("button", { class: "btn btn-ghost", type: "button", onclick: startseite }, "← Übersicht"),
-          h("span", { class: "muted" }, `Üben · ${kapitelName} · Frage ${i + 1} von ${fragen.length}`)),
+          h("span", { class: "muted" }, tages ? `Tagesaufgabe · ${richtigeAnzahl} von ${tages.length} richtig` : `Üben · ${kapitelName} · Frage ${i + 1} von ${fragen.length}`)),
         h("article", { class: "card" }, w.knoten, feedback),
         blaseBox,
         h("div", { class: "row end" }, pruefen, weiter)));
     }
 
     function ende() {
+      if (tages) {
+        zeige(h("div", { class: "stack" },
+          sprechblase("Tagesaufgabe geschafft! Morgen gibt es neue Fragen.", { hopp: true }),
+          h("article", { class: "card resultat" }, h("p", { class: "muted" }, "Tagesaufgabe"), h("div", { class: "note-gross" }, "✅"), h("p", { class: "pk-stand" }, PK.text(summe))),
+          h("div", { class: "row" }, h("button", { class: "btn btn-primary", type: "button", onclick: startseite }, "Zur Übersicht"))));
+        return;
+      }
       const id = k ? k.id : "_gemischt";
       const alt = fortschritt.uebung[id];
       fortschritt.uebung[id] = { best: Math.max(richtigeAnzahl, alt ? alt.best : 0), von: fragen.length };
@@ -1045,7 +1036,7 @@
 
   // ---------- Start ----------
   document.getElementById("home-btn").addEventListener("click", () => { stoppeTimer(); if (window.LernSpiel) window.LernSpiel.stopp(); startseite(); });
-  PK.verbinden(zeige, startseite, () => { if (timerId) { if (!confirm("Probetest abbrechen?")) return false; stoppeTimer(); } if (window.LernSpiel) window.LernSpiel.stopp(); });
+  PK.verbinden(zeige, startseite, begleiterAn && !begl.bild, () => { if (timerId) { if (!confirm("Probetest abbrechen?")) return false; stoppeTimer(); } if (window.LernSpiel) window.LernSpiel.stopp(); });
   if (!M) {
     zeige(h("div", { class: "hinweis-box" }, "Kein Lernmaterial gefunden. Prüfe die Datei inhalt/thema.js."));
     return;
