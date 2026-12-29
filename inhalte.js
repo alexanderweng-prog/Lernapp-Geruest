@@ -5,7 +5,7 @@
    Zusammenführen wie im Workflow (lektion.mjs): Kapitel nach id, Karten nach Titel, Fragen nach Text, ohne Doppel. */
 (() => {
   "use strict";
-  const V = "30";
+  const V = "31";
   const A = window.LernAuswertung;
   const M = window.LERNINHALT;
   if (!M || !A) { window.LernInhalte = { version: V }; return; }
@@ -65,16 +65,18 @@
   if (code) {
     const alt0 = lies(K_CACHE + code, null);
     const stand0 = Array.isArray(alt0) ? { inhalte: alt0, kapitel: {} } : alt0 || { inhalte: [], kapitel: {} };
+    let listeNeu = false;
     titelSetzen(stand0.titel); einbauen(stand0.inhalte, stand0.kapitel);
     fetch(`${A.cfg.url}/rest/v1/rpc/lernapp_stand`, { method: "POST", headers: { "Content-Type": "application/json", apikey: A.cfg.schluessel }, body: JSON.stringify({ c: code }) })
       .then(r => r.ok ? r.json() : undefined)
       .then(stand => {
         // undefined: Serverfehler oder Supabase pausiert -> zuletzt geladener Stand bleibt
         // null: Code unbekannt oder Klasse deaktiviert -> nichts zeigen
-        if (stand === null) stand = { inhalte: [], kapitel: {} };
+        if (stand === null) { A.klasseWeg(code); stand = { inhalte: [], kapitel: {} }; }
+        else if (stand && Array.isArray(stand.inhalte)) listeNeu = A.klasseMerken(code, stand.titel);
         if (!stand || !Array.isArray(stand.inhalte)) return;
         const neu = { titel: typeof stand.titel === "string" ? stand.titel : "", inhalte: stand.inhalte, kapitel: stand.kapitel && typeof stand.kapitel === "object" ? stand.kapitel : {} };
-        if (JSON.stringify(neu) === JSON.stringify(stand0)) return;
+        if (JSON.stringify(neu) === JSON.stringify(stand0)) { if (listeNeu && window.LernappAktualisiert) window.LernappAktualisiert(); return; }
         schreib(K_CACHE + code, neu);
         titelSetzen(neu.titel); einbauen(neu.inhalte, neu.kapitel);
         if (window.LernappAktualisiert) window.LernappAktualisiert();

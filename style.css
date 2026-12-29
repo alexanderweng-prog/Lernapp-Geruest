@@ -461,3 +461,8 @@ dialog::backdrop { background: rgba(10, 15, 30, .5); }
 .hund-wahl.an { border: 2px solid var(--primary); }
 .hund-wahl:disabled { cursor: default; }
 .hund-wahl:disabled .hund-bild { filter: grayscale(1); opacity: .45; }
+
+/* Meine Klassen */
+.klassen-wahl { display: grid; gap: 6px; }
+.klassen-wahl a.btn { text-decoration: none; }
+.klassen-wahl .klasse-hier { background: var(--primary); border-color: var(--primary); color: var(--primary-ink, #fff); cursor: default; }

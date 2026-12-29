@@ -66,6 +66,7 @@ Die App hat keinen Editor. Alle Inhalte (Lernkarten, Übungen, Sortieraufgaben, 
 Wird die App mit einem Klassencode geöffnet (`…/?klasse=CODE`), meldet sie pro beantwortete Auswahl-, Mehrfach- oder Zuordnungsaufgabe anonym: Klassencode, Kapitel, Aufgabe, richtig/falsch, erster Versuch auf diesem Gerät, Datum. Keine Namen, kein Login, keine Geräte-Kennung. Ohne Code wird nichts gesendet; `?klasse=aus` schaltet das Senden auf einem Gerät ab.
 
 - Code: `auswertung.js`. Ziel ist eine Supabase-Datenbank; der eingetragene öffentliche Schlüssel erlaubt nur das Einfügen mit einem aktiven Klassencode, kein Lesen.
+- «Meine Klassen»: Wer mehrere Klassenlinks geöffnet hat (z. B. NuT und MuI), schaltet auf der Startseite um. Die Liste liegt nur auf dem Gerät. Jeder Tab behält seine Klasse, und jede Antwort geht an die Klasse, in der sie gegeben wurde.
 - Klassencodes erstellt und auswertet die Lehrperson in der Planungs-App (Klasse → «Lern-App-Auswertung»).
 
 ## Punkte, Pokale, Abzeichen

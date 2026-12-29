@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  window.LernappVersion = "30";
+  window.LernappVersion = "31";
 
   const { speicher, h, mischen, pruefeMaterial, K_MATERIAL } = window.Lernapp;
 
@@ -106,6 +106,16 @@
     const u = fortschritt.uebung[k.id];
     return { gelernt, total: k.karten.length, uebung: u };
   }
+  // «Meine Klassen»: umschalten, wenn auf diesem Gerät mehrere Klassenlinks geöffnet wurden
+  let klassenBearbeiten = false;
+  function meineKlassen() {
+    const A = window.LernAuswertung, l = A && A.klassen ? A.klassen() : [], hier = A && A.code(); if (l.length < 2 || !hier) return null;
+    return h("nav", { class: "klassen-wahl", "aria-label": "Meine Klassen" }, h("span", { class: "muted" }, "Meine Klassen"),
+      h("div", { class: "row" }, ...l.map(k => k.c === hier ? h("span", { class: "btn klasse-hier", "aria-current": "page" }, k.t)
+        : klassenBearbeiten ? h("button", { class: "btn", type: "button", "aria-label": `${k.t} aus der Liste entfernen`, onclick: () => { A.klasseWeg(k.c); klassenBearbeiten = false; startseite(); } }, `${k.t} ✕`)
+        : h("a", { class: "btn", href: "?klasse=" + encodeURIComponent(k.c) }, k.t)),
+        h("button", { class: "btn btn-ghost", type: "button", onclick: () => { klassenBearbeiten = !klassenBearbeiten; startseite(); } }, klassenBearbeiten ? "Fertig" : "Bearbeiten")));
+  }
   function startseite() {
     const kachel = (k) => {
       const s = kapitelStand(k);
@@ -151,6 +161,7 @@
         scfg.spiele.map(id => h("span", { title: SPIELE[id].name }, `${SPIELE[id].icon} ${SPIELE[id].name}`))),
       h("button", { class: "btn btn-primary", type: "button", onclick: spielStart }, scfg.spiele.length > 1 ? "Spiel auswählen" : "Spiel starten")) : null;
     zeige(h("div", { class: "stack" },
+      meineKlassen(),
       sprechblase(masko.begruessung || `Willkommen! Heute lernst du: ${M.titel}.`, { hopp: true }),
       h("h1", {}, M.titel),
       window.LernZiel ? window.LernZiel.karte() : null,
