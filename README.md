@@ -138,7 +138,7 @@ Verwende nur Bilder, für die ihr Nutzungsrechte habt.
 
 ## Folgeblätter
 
-Hat ein Arbeitsblatt Folgeblätter, fragt die App nach der Abgabe `lernapp_folge` und zeigt den Vorschlag («Nochmals üben» oder «Weiterdenken»); beide sind wählbar. Der Inhalt kommt ohne Lösungen aus `lernapp_folgeblatt`, nur solange das Arbeitsblatt freigegeben ist.
+Hat ein Arbeitsblatt Folgeblätter, fragt die App nach der Abgabe `lernapp_folge` und zeigt den Vorschlag («Nochmals üben» oder «Weiterdenken»); beide sind wählbar. Der Inhalt kommt ohne Lösungen aus `lernapp_folgeblatt`, nur solange das Arbeitsblatt freigegeben ist. Zählen auch Freitexte, meldet der Server `wartet`, bis sie bewertet sind: Der Vorschlag ist dann vorläufig, und die App fragt nach (6 Minuten lang etwa alle 12 Sekunden, danach jede Minute, höchstens eine halbe Stunde).
 
 ## Kästchen in Tabellen
 

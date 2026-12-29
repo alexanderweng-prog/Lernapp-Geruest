@@ -4,7 +4,7 @@
    Auf der Seite einer Lektion gehen zusätzlich Zwischenstände an die Lehrperson (Live-Statistik), siehe zwischenstand(). */
 (() => {
   "use strict";
-  const V = "29";
+  const V = "30";
   const A = () => window.LernAuswertung;
   const L = () => window.Lernapp;
   const K_ENTWURF = "lernapp.blatt.entwurf.", K_FERTIG = "lernapp.blatt.fertig";
@@ -67,14 +67,22 @@
   // Der Server schlägt nach der Abgabe eines vor; wählen darf man beide
   const NAME = { leicht: "Nochmals üben", schwer: "Weiterdenken" };
   const codeVon = (ctx) => ctx.code || A().code();
+  // Freitexte zählen erst, wenn sie bewertet sind (r.wartet): bis dahin vorläufiger Vorschlag und ab und zu nachfragen
   function folgeWahl(haupt, antworten, ctx) {
-    const { h } = L(), box = h("div", { class: "folge", hidden: "" }); let versuche = 0;
-    const holen = () => rpc("lernapp_folge", { b: haupt, c: codeVon(ctx), a: antworten }).then(r => {
-      if (!r || !NAME[r.vorschlag]) return; const andere = r.vorschlag === "leicht" ? "schwer" : "leicht";
-      const knopf = (s, art) => h("button", { class: "btn " + art, type: "button", onclick: () => folgeblatt(haupt, s, ctx) }, NAME[s]);
-      box.replaceChildren(h("p", {}, h("strong", {}, "Wie weiter? "), `Vorschlag für dich: ${NAME[r.vorschlag]}. Du darfst auch das andere Blatt wählen.`), h("div", { class: "row" }, knopf(r.vorschlag, "btn-primary"), knopf(andere, "btn-ghost")));
+    const { h } = L(), box = h("div", { class: "folge", hidden: "", "aria-live": "polite" }), start = Date.now(); let versuche = 0, gewartet = false, zuletzt = "";
+    const knopf = (s, art) => h("button", { class: "btn " + art, type: "button", onclick: () => folgeblatt(haupt, s, ctx) }, NAME[s]);
+    function zeichne(r) {
+      const v = r.vorschlag, t = v + "|" + !!r.wartet; if (t === zuletzt) return; zuletzt = t;
+      const andere = v === "leicht" ? "schwer" : "leicht", hinweis = r.wartet ? (v ? "Deine Texte werden noch bewertet. Der Vorschlag kann sich noch ändern." : "Deine Texte werden noch bewertet, dann kommt ein Vorschlag. Du kannst auch schon selbst wählen.") : gewartet ? "Deine Texte sind jetzt auch bewertet." : "";
+      box.replaceChildren(h("p", {}, h("strong", {}, "Wie weiter? "), v ? `Vorschlag für dich: ${NAME[v]}. Du darfst auch das andere Blatt wählen.` : ""), ...(hinweis ? [h("p", { class: "muted" }, hinweis)] : []), h("div", { class: "row" }, ...(v ? [knopf(v, "btn-primary"), knopf(andere, "btn-ghost")] : [knopf("leicht", "btn-ghost"), knopf("schwer", "btn-ghost")])));
       box.hidden = false;
-    }).catch(e => { if ((!e.status || e.status >= 500) && ++versuche < 5) setTimeout(() => { if (box.isConnected) holen(); }, 3000 * versuche); });
+    }
+    const spaeter = (ms) => setTimeout(() => { if (!box.isConnected) return; if (document.hidden) spaeter(5000); else holen(); }, ms);
+    const holen = () => rpc("lernapp_folge", { b: haupt, c: codeVon(ctx), a: antworten }).then(r => {
+      if (!r || !(NAME[r.vorschlag] || r.wartet)) return; versuche = 0; if (!NAME[r.vorschlag]) r.vorschlag = "";
+      zeichne(r); if (!r.wartet) return; gewartet = true;
+      const seit = Date.now() - start; if (seit < 30 * 60000) spaeter((seit < 6 * 60000 ? 10000 : 60000) + Math.random() * 4000);
+    }).catch(e => { if ((!e.status || e.status >= 500) && ++versuche < 5) spaeter(3000 * versuche); });
     holen(); return box;
   }
   async function folgeblatt(haupt, s, ctx) {

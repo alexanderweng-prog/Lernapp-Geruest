@@ -31,5 +31,5 @@
   }
   setInterval(() => { if (document.visibilityState === "visible" && document.getElementById("ziel-karte")) holen(); }, 30000);
   function karte() { const z = ziel(); if (!z) return null; setTimeout(holen, 0); return h("article", { class: "card ziel-karte", id: "ziel-karte" }, inhalt(z)); }
-  window.LernZiel = { karte, version: "29" };
+  window.LernZiel = { karte, version: "30" };
 })();
