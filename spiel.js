@@ -70,7 +70,7 @@
   // erstelle(env) -> { update(dt), zeichne() }
   function starte(container, opt, erstelle) {
     stopp();
-    const { sekunden = 30, leben = 3, bild = "", begleiter = "", titel = "Spiel", einheit = "Punkte", anleitung = [] } = opt;
+    const { sekunden = 30, leben = 3, bild = "", begleiter = "", titel = "Spiel", einheit = "Punkte", anleitung = [], ohneLeben = false, ohneZeit = false } = opt;
     return new Promise(async (fertig) => {
       const canvas = document.createElement("canvas");
       canvas.className = "spiel-canvas";
@@ -99,18 +99,19 @@
       const s = { zeit: 0, rest: sekunden, punkte: 0, leben, unverwundbar: 0, countdown: 3, funken: [], blitz: 0, vorbei: false };
 
       // Eingabe: gedrückt halten, Zeigerposition, Klicks, Tasten
-      const e = { halten: false, zeigerX: null, zeigerY: null, klicks: [], tasten: new Set() };
+      const e = { halten: false, zeigerX: null, zeigerY: null, klicks: [], tasten: new Set(), maus: false };
       const welt = (ev) => {
         const r = canvas.getBoundingClientRect();
         return { x: (ev.clientX - r.left) * B / r.width, y: (ev.clientY - r.top) * H / r.height };
       };
       const down = (ev) => {
         ev.preventDefault();
-        e.halten = true;
+        e.halten = true; e.maus = ev.pointerType === "mouse";
         const p = welt(ev); e.zeigerX = p.x; e.zeigerY = p.y;
         if (s.countdown <= 0) e.klicks.push(p);
       };
       const move = (ev) => {
+        if (ev.pointerType === "mouse") e.maus = true;
         if (ev.pointerType === "mouse" || e.halten) { const p = welt(ev); e.zeigerX = p.x; e.zeigerY = p.y; }
       };
       const up = () => { e.halten = false; };
@@ -146,13 +147,14 @@
           window.removeEventListener("keydown", keyDown);
           window.removeEventListener("keyup", keyUp);
           aktiv = null;
-          fertig({ punkte: s.punkte, leben: s.leben, zeitUm: s.rest <= 0, abgebrochen: !!abbruch });
+          fertig({ punkte: s.punkte, leben: s.leben, zeitUm: s.rest <= 0, abgebrochen: !!abbruch, text: opt.schluss ? opt.schluss() : "" });
         }
       };
 
       const env = {
         ctx, B, H, s, e, figur, figurB, figurH, hund, hundB, hundH,
         massstab: Math.max(0.75, B / 600),
+        ende() { s.rest = 0; },
         funken(x, y, farbe, n = 8, kraft = 240) {
           for (let i = 0; i < n; i++) s.funken.push({ x, y, vx: (Math.random() - .5) * kraft, vy: (Math.random() - .5) * kraft, t: .45, farbe });
         },
@@ -194,11 +196,12 @@
         // Anzeige oben
         ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.fillRect(0, 0, B, 34);
         ctx.font = "bold 17px system-ui, sans-serif"; ctx.textBaseline = "middle";
-        ctx.fillStyle = "#f5b83d"; ctx.textAlign = "left"; ctx.fillText(`${einheit}: ${s.punkte}`, 12, 18);
+        ctx.fillStyle = "#f5b83d"; ctx.textAlign = "left"; ctx.fillText(opt.links ? opt.links() : `${einheit}: ${s.punkte}`, 12, 18);
         ctx.textAlign = "center"; ctx.fillStyle = "#ff8a80";
-        ctx.fillText("♥".repeat(Math.max(0, s.leben)) + "♡".repeat(Math.max(0, leben - s.leben)), B / 2 + (B < 400 ? 20 : 0), 18);
+        if (ohneLeben) { ctx.fillStyle = "#fff"; ctx.fillText(opt.mitte ? opt.mitte() : "", B / 2, 18); }
+        else ctx.fillText("♥".repeat(Math.max(0, s.leben)) + "♡".repeat(Math.max(0, leben - s.leben)), B / 2 + (B < 400 ? 20 : 0), 18);
         ctx.textAlign = "right"; ctx.fillStyle = s.rest <= 5 ? "#ff8a80" : "#ffffff";
-        ctx.fillText(`${Math.ceil(s.rest)} s`, B - 12, 18);
+        ctx.fillText(opt.rechts ? opt.rechts() : `${Math.ceil(s.rest)} s`, B - 12, 18);
         if (s.countdown > 0) {
           ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(0, 34, B, H - 34);
           ctx.fillStyle = "#fff"; ctx.textAlign = "center";
@@ -215,7 +218,7 @@
         letzte = t;
         if (s.countdown > 0) s.countdown -= dt;
         else {
-          s.zeit += dt; s.rest = Math.max(0, sekunden - s.zeit);
+          s.zeit += dt; if (!ohneZeit) s.rest = Math.max(0, sekunden - s.zeit);
           if (s.unverwundbar > 0) s.unverwundbar -= dt;
           if (s.blitz > 0) s.blitz = Math.max(0, s.blitz - dt);
           for (const f of s.funken) { f.x += f.vx * dt; f.y += f.vy * dt; f.t -= dt; }
@@ -885,5 +888,5 @@
     });
   }
 
-  window.LernSpiel = { flug, faenger, jagd, turm, sortieren, stopp, version: "26" };
+  window.LernSpiel = { starte, flug, faenger, jagd, turm, sortieren, stopp, version: "27" };
 })();

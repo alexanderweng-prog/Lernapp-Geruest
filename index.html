@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lernapp</title>
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
   <header class="topbar">
@@ -16,19 +16,20 @@
 
   <main id="app" tabindex="-1"></main>
 
-  <script src="inhalt/thema.js?v=26"></script>
-  <script src="gemeinsam.js?v=26"></script>
-  <script src="spiel.js?v=26"></script>
-  <script src="auswertung.js?v=26"></script>
-  <script src="blaetter.js?v=26"></script>
-  <script src="inhalte.js?v=26"></script>
-  <script src="app.js?v=26"></script>
+  <script src="inhalt/thema.js?v=27"></script>
+  <script src="gemeinsam.js?v=27"></script>
+  <script src="spiel.js?v=27"></script>
+  <script src="sport.js?v=27"></script>
+  <script src="auswertung.js?v=27"></script>
+  <script src="blaetter.js?v=27"></script>
+  <script src="inhalte.js?v=27"></script>
+  <script src="app.js?v=27"></script>
   <script>
     // Prüft, ob alle Programmdateien zur gleichen Version gehören
     (function () {
-      var v = "26";
+      var v = "27";
       var ok = window.Lernapp && window.Lernapp.version === v &&
-               window.LernSpiel && window.LernSpiel.version === v &&
+               window.LernSpiel && window.LernSpiel.version === v && window.LernSpiel.sportVersion === v &&
                window.LernappVersion === v &&
                window.LernAuswertung && window.LernAuswertung.version === v &&
                window.LernBlaetter && window.LernBlaetter.version === v &&

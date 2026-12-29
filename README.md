@@ -15,13 +15,16 @@ Zum Verteilen an die Klasse den ganzen Ordner weitergeben oder z. B. über GitHu
 Funktionen:
 - **Theorie lernen**: Lernkarten pro Kapitel, jeweils mit Merksatz. Die App merkt sich, welche Karten gelernt sind.
 - **Üben**: Fragen pro Kapitel oder gemischt, mit sofortiger Rückmeldung und Erklärung.
-- **Probetest**: wie der echte Test, mit Timer, Selbstbewertung der offenen Fragen und Note nach dem Notenschlüssel.
+- **Probetest**: pro Prüfung einer, freigegeben in der Planungs-App (Klasse → Themen & Prüfungen). Wie der echte Test, mit Timer, Selbstbewertung der offenen Fragen und Note nach dem Notenschlüssel.
 - **Lernen & Spielen**: Jede richtige Antwort lädt Energie. Ist sie voll (Standard: 3 richtige Antworten), gibt es eine Spielrunde.
   Falsch beantwortete Fragen kommen kurz danach nochmals. Offene Fragen sind ausgeschlossen, weil sie sich selbst bewerten lassen.
-  Zu Beginn wählen die Schüler/innen eines von vier Spielen. Bei Flug, Fänger und Klick-Jagd folgt eine Stufe (Leicht, Mittel, Schwer); Rekorde gelten pro Stufe:
+  Zu Beginn wählen die Schüler/innen ein Spiel. Bei den meisten folgt eine Stufe (Leicht, Mittel, Schwer); Rekorde gelten pro Stufe:
   - 🚀 **Flug** (Geschicklichkeit): gedrückt halten = steigen, Münzen sammeln, Hindernissen ausweichen
   - ⭐ **Fänger** (Geschicklichkeit): Sterne fangen, rote Kreuze meiden; Maus/Finger oder ← →
   - 🎯 **Klick-Jagd** (Reaktion): rote Ziele auf den Feldern antippen, Münzen nicht; drei Stufen (Leicht, Mittel, Schwer mit 16 Feldern), Rekorde pro Stufe; bei Leicht und Mittel auch mit Tasten 1–9
+  - ⚽ **Fussball-Match** (`sport.js`): 4 gegen 4 von oben, 60 Sekunden. Finger halten oder Maus bewegen = laufen, kurz tippen = Pass oder Schuss dorthin; Pfeile und Leertaste. Rekord = eigene Tore.
+  - 🥅 **Elfmeterschiessen** (`sport.js`): abwechselnd schiessen (ins Tor tippen, Zeiger im grünen Feld) und halten. Fünf Runden, bei Gleichstand bis zu neun. 1 Punkt pro Tor und pro gehaltenen Ball.
+  - 🐔 **Hühnerjagd** (`sport.js`): fliegende Hühner antippen (weit weg = mehr Punkte), Eulen verschonen, 8 Kugeln, dann nachladen.
   - 🏰 **Turmverteidigung** (Strategie): Angriffswellen laufen über einen Weg zum Ziel. Jede richtige Antwort bringt 2 Münzen für Türme
     (🧱 Mauerturm, 🔭 Fernturm, ⚡ Schnellturm, 🐕 Begleiter bremst); Türme lassen sich zweimal verbessern oder verkaufen. Die Angreifer werden mit jeder Welle zäher,
     ab Welle 2 kommen schnelle, ab Welle 3 zähe Gegner, alle 5 Wellen ein Endgegner. Rekord = abgewehrte Wellen pro Stufe.

@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  window.LernappVersion = "26";
+  window.LernappVersion = "27";
 
   const { speicher, h, mischen, pruefeMaterial, K_MATERIAL } = window.Lernapp;
 
@@ -82,7 +82,7 @@
       <ellipse cx="58" cy="113" rx="36" ry="5" fill="#000" opacity=".12"/>
       <path class="hund-schwanz" d="M30 90 Q12 80 15 60" stroke="#c98b4f" stroke-width="8" fill="none" stroke-linecap="round"/>
       <ellipse cx="38" cy="104" rx="13" ry="7" fill="#d9a25f"/>
-      <ellipse cx="50" cy="90" rx="26" ry="19" fill="#e8b878"/>
+      <ellipse cx="50" cy="90" rx="27" ry="19" fill="#e8b878"/>
       <ellipse cx="67" cy="86" rx="12" ry="15" fill="#f6e3c3"/>
       <rect x="58" y="90" width="10" height="20" rx="5" fill="#e8b878"/>
       <rect x="71" y="90" width="10" height="20" rx="5" fill="#e8b878"/>
@@ -153,13 +153,11 @@
       h("p", { class: "muted" }, "Stoff von früheren Prüfungen. Wähle, was du in «Gemischt üben» und «Lernen & Spielen» wiederholen willst."),
       h("div", { class: "grid" }, repKapitel.map(kachel))) : null;
 
-    const letzte = fortschritt.tests[fortschritt.tests.length - 1];
-    const pt = M.probetest;
-    const probe = pt && pt.fragen && pt.fragen.length ? h("article", { class: "card probetest-karte" },
+    const probe = probetests().map(pt => { const letzte = fortschritt.tests.filter(t => (t.id || "") === (pt.id || "")).pop(); return h("article", { class: "card probetest-karte" },
       h("h3", {}, "📝 ", pt.titel || "Probetest"),
       h("p", {}, pt.hinweis || ""),
       letzte ? h("p", { class: "muted" }, `Letzter Versuch: ${letzte.punkte} von ${letzte.max} Punkten · Note ${letzte.note.toFixed(2)}`) : null,
-      h("button", { class: "btn btn-primary", type: "button", onclick: probetestStart }, "Probetest starten")) : null;
+      h("button", { class: "btn btn-primary", type: "button", onclick: () => probetestStart(pt) }, "Probetest starten")); });
 
     const alleUebungen = aktiveUebungen().length;
     const spielFragen = spielPool().length + sortierSaetze().length;
@@ -400,6 +398,9 @@
     faenger: { name: "Fänger", icon: "⭐", art: "Geschicklichkeit", einheit: "Sterne", text: "Sterne fangen, rote Kreuze meiden." },
     jagd: { name: "Klick-Jagd", icon: "🎯", art: "Reaktion", einheit: "Treffer", text: "Rote Ziele schnell antippen, Münzen in Ruhe lassen." },
     turm: { name: "Turmverteidigung", icon: "🏰", art: "Strategie", einheit: "Wellen", text: "Baue Türme und schütze dein Ziel vor den Angriffswellen." },
+    fussball: { name: "Fussball-Match", icon: "⚽", art: "Sport", einheit: "Tore", text: "4 gegen 4: Führe deinen Spieler, passe und schiesse mehr Tore als der Gegner." },
+    elfmeter: { name: "Elfmeterschiessen", icon: "🥅", art: "Sport", einheit: "Punkte", text: "Abwechselnd schiessen und halten. Fünf Runden, bei Gleichstand geht es weiter." },
+    huhn: { name: "Hühnerjagd", icon: "🐔", art: "Reaktion", einheit: "Punkte", text: "Triff die fliegenden Hühner, aber verschone die Eulen." },
     sortieren: { name: "Sortier-Rennen", icon: "🗂️", art: "Lernspiel – ohne Fragen dazwischen", einheit: "% richtig", text: "Begriffe fallen herunter: Sortiere sie schnell in die richtige Kiste." },
     stadt: { name: "Meine Stadt", icon: "🏗️", art: "Ruhig, ohne Zeitdruck", einheit: "Gold", text: "Baue ein Dorf: Holz, Nahrung und Gold, später Stein, Lehm und Ziegel. Es bleibt gespeichert." }
   };
@@ -444,6 +445,21 @@
   const STADT_FELDER = 30;
   const STUFEN = { leicht: { name: "Leicht", icon: "🟢" }, mittel: { name: "Mittel", icon: "🟡" }, schwer: { name: "Schwer", icon: "🔴" } };
   const STUFEN_TEXT = {
+    fussball: {
+      leicht: "Langsame Gegner, die den Ball selten abnehmen.",
+      mittel: "Schnellere Gegner, die passen und öfter schiessen.",
+      schwer: "Gegner so schnell wie du, mit starkem Torwart."
+    },
+    elfmeter: {
+      leicht: "Grosses grünes Feld, langsame Schüsse. Der Blick des Schützen stimmt immer.",
+      mittel: "Kleineres grünes Feld, schnellere Schüsse. Der Blick täuscht manchmal.",
+      schwer: "Sehr kleines grünes Feld, harte Schüsse, kein Blick."
+    },
+    huhn: {
+      leicht: "Langsame, grosse Hühner, kaum Eulen.",
+      mittel: "Schneller und mehr Eulen.",
+      schwer: "Sehr schnell, klein und viele Eulen."
+    },
     flug: {
       leicht: "Langsam, wenige und kleine Hindernisse. Nach einem Treffer länger geschützt.",
       mittel: "Normales Tempo, mehr Hindernisse, einige bewegen sich auf und ab.",
@@ -649,7 +665,10 @@
       const buehne = h("div", { class: "spiel-buehne" });
       const hilfe = { flug: "Maus, Finger oder Leertaste gedrückt halten = steigen, loslassen = sinken.",
         faenger: "Die Figur mit Maus oder Finger führen, oder mit den Pfeiltasten ← → bewegen.",
-        jagd: stufe === "schwer" ? "Rote Ziele antippen oder anklicken." : "Rote Ziele antippen oder anklicken. Mit der Tastatur: Ziffern 1–9 für die Felder." }[id];
+        jagd: stufe === "schwer" ? "Rote Ziele antippen oder anklicken." : "Rote Ziele antippen oder anklicken. Mit der Tastatur: Ziffern 1–9 für die Felder.",
+        fussball: "Finger halten oder Maus bewegen = laufen, kurz tippen = Pass oder Schuss dorthin. Mit der Tastatur: Pfeile und Leertaste.",
+        elfmeter: "Ins Tor tippen. Mit der Tastatur: 1–3 oben, 4–6 unten (links, Mitte, rechts).",
+        huhn: "Hühner antippen, unten rechts nachladen. Mit der Tastatur: Pfeile und Leertaste." }[id];
       zeige(h("div", { class: "stack" }, kopf(`${sp.name} · Stufe ${STUFEN[stufe].name}`), buehne, h("p", { class: "muted spiel-hilfe" }, hilfe)));
       window.LernSpiel[id](buehne, { sekunden: cfg.sekunden, bild: figurQuelle(), begleiter: begleiterAn ? hundQuelle() : "", stufe }).then(res => {
         if (res.abgebrochen) return;
@@ -658,7 +677,7 @@
         const neuerRekord = res.punkte > st.rekord && st.runden > 0;
         st.rekord = Math.max(st.rekord, res.punkte); st.total += res.punkte; st.runden++;
         sichern();
-        const text = neuerRekord ? `Neuer Rekord: ${res.punkte} ${sp.einheit}! Unglaublich!` :
+        const text = res.text ? res.text + (neuerRekord ? ` Neuer Rekord: ${res.punkte} ${sp.einheit}!` : "") : neuerRekord ? `Neuer Rekord: ${res.punkte} ${sp.einheit}! Unglaublich!` :
           res.leben <= 0 ? `Oh nein, keine Leben mehr! Trotzdem ${res.punkte} ${sp.einheit}.` :
           `Geschafft! ${res.punkte} ${sp.einheit}.`;
         zeige(h("div", { class: "stack" },
@@ -930,8 +949,10 @@
   let timerId = null;
   function stoppeTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
 
-  function note(punkte, max) {
-    const nk = M.probetest.notenschluessel;
+  // Probetests aus der Planungs-App (einer pro Prüfung); «probetest» in thema.js geht weiterhin
+  const probetests = () => [...(M.probetests || []), ...(M.probetest ? [M.probetest] : [])].filter(pt => pt && pt.fragen && pt.fragen.length);
+  function note(pt, punkte, max) {
+    const nk = pt.notenschluessel;
     if (Array.isArray(nk) && nk.length) {
       const passend = nk.filter(e => punkte >= e.punkte).sort((a, b) => b.punkte - a.punkte)[0];
       return passend ? passend.note : nk.reduce((a, b) => (a.punkte < b.punkte ? a : b)).note;
@@ -939,8 +960,7 @@
     return Math.round((1 + 5 * punkte / max) * 4) / 4; // Standardformel, auf Viertelnoten
   }
 
-  function probetestStart() {
-    const pt = M.probetest;
+  function probetestStart(pt) {
     const widgets = pt.fragen.map(f => Object.assign(frageWidget(f, { sofortFeedback: false }), { frage: f }));
     const max = widgets.reduce((s, w) => s + w.max, 0);
     let rest = (pt.minuten || 15) * 60;
@@ -956,7 +976,7 @@
 
     const abgeben = (zeitAbgelaufen = false) => {
       stoppeTimer();
-      korrektur(widgets, max, zeitAbgelaufen);
+      korrektur(pt, widgets, max, zeitAbgelaufen);
     };
 
     zeige(h("div", { class: "stack" },
@@ -971,9 +991,9 @@
         h("button", { class: "btn btn-primary", type: "button", onclick: () => { if (confirm("Test abgeben? Danach kannst du nichts mehr ändern.")) abgeben(); } }, "Test abgeben"))));
   }
 
-  function korrektur(widgets, max, zeitAbgelaufen) {
+  function korrektur(pt, widgets, max, zeitAbgelaufen) {
     const offene = widgets.filter(w => w.auswerten().offen);
-    const fertigBtn = h("button", { class: "btn btn-primary", type: "button", disabled: offene.length > 0, onclick: () => resultat(widgets, max) }, "Note berechnen");
+    const fertigBtn = h("button", { class: "btn btn-primary", type: "button", disabled: offene.length > 0, onclick: () => resultat(pt, widgets, max) }, "Note berechnen");
     const status = h("p", { class: "muted", role: "status" });
     const aktualisieren = () => {
       const fehlend = offene.filter(w => !w.auswerten().bewertet).length;
@@ -993,11 +1013,11 @@
       h("div", { class: "row end" }, fertigBtn)));
   }
 
-  function resultat(widgets, max) {
+  function resultat(pt, widgets, max) {
     const punkte = widgets.reduce((s, w) => s + w.auswerten().punkte, 0);
     if (window.LernAuswertung) widgets.forEach(w => w.frage && window.LernAuswertung.melden(w.frage, w.auswerten().richtig, "probetest"));
-    const n = note(Math.floor(punkte), max);
-    fortschritt.tests.push({ punkte, max, note: n, datum: new Date().toISOString() });
+    const n = note(pt, Math.floor(punkte), max);
+    fortschritt.tests.push({ ...(pt.id ? { id: pt.id } : {}), punkte, max, note: n, datum: new Date().toISOString() });
     fortschritt.tests = fortschritt.tests.slice(-20);
     sichern();
     const text = n >= 5.5 ? "Hervorragend! Du bist top vorbereitet." :
@@ -1011,7 +1031,7 @@
         h("div", { class: "note-gross" }, `Note ${n.toFixed(2)}`),
         h("p", {}, `${punkte} von ${max} Punkten`)),
       h("div", { class: "row" },
-        h("button", { class: "btn btn-primary", type: "button", onclick: probetestStart }, "Nochmals versuchen"),
+        h("button", { class: "btn btn-primary", type: "button", onclick: () => probetestStart(pt) }, "Nochmals versuchen"),
         h("button", { class: "btn", type: "button", onclick: startseite }, "Zur Übersicht"))));
   }
 

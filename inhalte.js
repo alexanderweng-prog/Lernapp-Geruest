@@ -1,11 +1,11 @@
 /* Lern-App-Inhalte aus der Planungs-App (über Supabase), nur mit Klassencode.
    Wird vor app.js geladen: Der zuletzt geladene Stand wird sofort eingebaut, der aktuelle im Hintergrund geholt.
-   Inhalt pro Lektion: { kapitel: {id, titel, icon, karten}, uebungen: [...], sortieren: [...] }; dazu pro Kapitel «aktuell» oder «repetition».
+   Inhalt pro Lektion: { kapitel: {id, titel, icon, karten}, uebungen: [...], sortieren: [...] } oder { probetest: {...} }; dazu pro Kapitel «aktuell» oder «repetition».
    Ohne Klassenlink zeigt die App nur inhalt/thema.js (das leere Gerüst) und einen Hinweis.
    Zusammenführen wie im Workflow (lektion.mjs): Kapitel nach id, Karten nach Titel, Fragen nach Text, ohne Doppel. */
 (() => {
   "use strict";
-  const V = "26";
+  const V = "27";
   const A = window.LernAuswertung;
   const M = window.LERNINHALT;
   if (!M || !A) { window.LernInhalte = { version: V }; return; }
@@ -21,9 +21,12 @@
   const titelSetzen = (t) => { const x = String(t || "").trim().slice(0, 60); if (x) M.klassenTitel = x; else delete M.klassenTitel; };
   function einbauen(zeilen, bereiche) {
     const m = JSON.parse(JSON.stringify(BASIS));
-    let neu = 0;
+    let neu = 0; const tests = [];
     for (const z of zeilen || []) {
       const l0 = z && z.inhalt;
+      // Probetest zu einer Prüfung: { probetest: { id, titel, hinweis, minuten, fragen } }
+      const pt = l0 && l0.probetest;
+      if (pt && pt.id && Array.isArray(pt.fragen) && pt.fragen.length && !window.Lernapp.pruefeMaterial({ ...M, ...BASIS, probetest: pt }).length) { tests.push({ ...pt, id: String(pt.id), minuten: Math.min(180, Math.max(1, Math.round(Number(pt.minuten) || 15))) }); continue; }
       if (!l0 || !l0.kapitel || !l0.kapitel.titel) continue;
       const l = { ...l0, kapitel: { ...l0.kapitel, id: kennung(String(l0.kapitel.id || l0.kapitel.titel)) } };
       const vorher = JSON.stringify(m), nochmals = l.kapitel.id === "nochmals";
@@ -51,7 +54,7 @@
     }
     // Aktuell / Repetition pro Kapitel, wie in der Planungs-App eingestellt
     for (const k of m.kapitel) { const b = bereiche && bereiche[k.id]; if (b === "repetition") k.bereich = "repetition"; else if (b === "aktuell") delete k.bereich; }
-    M.kapitel = m.kapitel; M.uebungen = m.uebungen; M.sortieren = m.sortieren;
+    M.kapitel = m.kapitel; M.uebungen = m.uebungen; M.sortieren = m.sortieren; M.probetests = tests;
     return neu;
   }
 

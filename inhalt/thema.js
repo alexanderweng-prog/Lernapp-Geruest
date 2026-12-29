@@ -42,6 +42,9 @@ window.LERNINHALT = {
       "faenger",
       "jagd",
       "turm",
+      "fussball",
+      "elfmeter",
+      "huhn",
       "sortieren",
       "stadt"
     ]
