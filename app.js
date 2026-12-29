@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  window.LernappVersion = "27";
+  window.LernappVersion = "28";
 
   const { speicher, h, mischen, pruefeMaterial, K_MATERIAL } = window.Lernapp;
 
@@ -33,6 +33,7 @@
     return bester;
   }
   const sichern = () => speicher.schreiben(K_FORTSCHRITT, fortschritt);
+  const PK = window.LernPunkte; // Punkte, Pokale, Abzeichen
 
   // ---------- Bereiche: aktuell und Repetition ----------
   // Kapitel mit "bereich": "repetition" (Stoff früherer Prüfungen) erscheinen in einem eigenen Bereich.
@@ -176,6 +177,7 @@
       alleUebungen ? h("div", { class: "row" },
         h("button", { class: "btn", type: "button", onclick: () => ueben(null) }, `🔀 Gemischt üben (alle ${alleUebungen} Fragen)`)) : null,
       spielKarte,
+      PK.startkarte(),
       probe,
       window.LernBlaetter ? window.LernBlaetter.karte({ zeige, startseite, sprechblase }) : null,
       window.LernInhalte && window.LernInhalte.version && !window.LernInhalte.mitKlasse
@@ -189,7 +191,7 @@
   function lernen(k, i) {
     const karte = k.karten[i];
     const gelernt = new Set(fortschritt.gelernt[k.id] || []);
-    const markieren = () => { gelernt.add(i); fortschritt.gelernt[k.id] = [...gelernt]; sichern(); };
+    const markieren = () => { PK.karte(k.id, karte.titel); gelernt.add(i); fortschritt.gelernt[k.id] = [...gelernt]; sichern(); };
 
     const nav = h("div", { class: "punkte-nav", role: "tablist", "aria-label": "Karten" },
       k.karten.map((c, j) => h("button", {
@@ -321,7 +323,7 @@
   function ueben(k) {
     const pool = k ? (M.uebungen || []).filter(f => f.kapitel === k.id) : aktiveUebungen();
     const fragen = mischen(pool);
-    let i = 0, richtigeAnzahl = 0;
+    let i = 0, richtigeAnzahl = 0, summe = 0;
     const kapitelName = k ? k.titel : "Gemischt";
 
     function schritt() {
@@ -350,8 +352,9 @@
         w.sperren();
         if (r.richtig) richtigeAnzahl++;
         window.LernAuswertung && window.LernAuswertung.melden(f, r.richtig, "ueben");
+        const pkt = PK.antwort(f, r.richtig, "ueben"); summe += pkt;
         feedback.replaceChildren(h("div", { class: "feedback " + (r.richtig ? "ok" : "nok") },
-          h("strong", {}, r.richtig ? "Richtig! " : "Nicht ganz. "), f.erklaerung || ""));
+          h("strong", {}, r.richtig ? "Richtig! " + PK.text(pkt) : "Nicht ganz. "), f.erklaerung || ""));
         blaseBox.replaceChildren(sprechblase(r.richtig ? lob() : trost(), { klein: true, hopp: r.richtig }));
         weiter.hidden = false;
         weiter.focus();
@@ -371,6 +374,7 @@
       const alt = fortschritt.uebung[id];
       fortschritt.uebung[id] = { best: Math.max(richtigeAnzahl, alt ? alt.best : 0), von: fragen.length };
       sichern();
+      if (fragen.every(f => f.typ !== "offen")) PK.uebung(richtigeAnzahl, fragen.length);
       const quote = richtigeAnzahl / fragen.length;
       const text = quote === 1 ? "Alles richtig! Du bist bereit für den Test." :
         quote >= .7 ? "Sehr gut! Schau dir die Fehler nochmals an." :
@@ -380,7 +384,7 @@
         h("article", { class: "card resultat" },
           h("p", { class: "muted" }, `Übung ${kapitelName}`),
           h("div", { class: "note-gross" }, `${richtigeAnzahl} / ${fragen.length}`),
-          h("p", {}, "Fragen richtig")),
+          h("p", {}, "Fragen richtig"), summe ? h("p", { class: "pk-stand" }, PK.text(summe)) : null),
         h("div", { class: "row" },
           h("button", { class: "btn btn-primary", type: "button", onclick: () => ueben(k) }, "Nochmals üben"),
           k && k.karten.length ? h("button", { class: "btn", type: "button", onclick: () => lernen(k, 0) }, "Theorie wiederholen") : null,
@@ -634,6 +638,7 @@
         w.sperren();
         sitzung.beantwortet++;
         window.LernAuswertung && window.LernAuswertung.melden(f, r.richtig, "spielen");
+        const pkt = PK.antwort(f, r.richtig, "spielen");
         let lohn = null;
         if (r.richtig) {
           sitzung.richtig++; sitzung.energie++;
@@ -643,7 +648,7 @@
         energieBox.replaceChildren(energieAnzeige());
         const belohnung = istStadt ? `${gewinnText(lohn || {})} ` : istTurm ? `+${MUENZEN_PRO_ANTWORT} Münzen 🪙 ` : "+1 Energie ⚡ ";
         feedback.replaceChildren(h("div", { class: "feedback " + (r.richtig ? "ok" : "nok") },
-          h("strong", {}, r.richtig ? "Richtig! " + belohnung : "Nicht ganz. Diese Frage kommt später nochmals. "), f.erklaerung || ""));
+          h("strong", {}, r.richtig ? "Richtig! " + belohnung + PK.text(pkt) : "Nicht ganz. Diese Frage kommt später nochmals. "), f.erklaerung || ""));
         const bereit = sitzung.energie >= cfg.fragenProRunde;
         blaseBox.replaceChildren(sprechblase(bereit ? (istStadt ? "Energie voll! Zeit zum Bauen!" : "Energie voll! Bereit zum Spielen?") : (r.richtig ? lob() : trost()), { klein: true, hopp: r.richtig }));
         weiter.textContent = bereit ? `${sp.icon} ${istStadt ? "Zur Stadt" : istTurm ? "Zur Verteidigung" : sp.name + " starten"}!` : "Nächste Frage →";
@@ -677,6 +682,7 @@
         const neuerRekord = res.punkte > st.rekord && st.runden > 0;
         st.rekord = Math.max(st.rekord, res.punkte); st.total += res.punkte; st.runden++;
         sichern();
+        PK.spiel(id, neuerRekord);
         const text = res.text ? res.text + (neuerRekord ? ` Neuer Rekord: ${res.punkte} ${sp.einheit}!` : "") : neuerRekord ? `Neuer Rekord: ${res.punkte} ${sp.einheit}! Unglaublich!` :
           res.leben <= 0 ? `Oh nein, keine Leben mehr! Trotzdem ${res.punkte} ${sp.einheit}.` :
           `Geschafft! ${res.punkte} ${sp.einheit}.`;
@@ -1016,7 +1022,9 @@
   function resultat(pt, widgets, max) {
     const punkte = widgets.reduce((s, w) => s + w.auswerten().punkte, 0);
     if (window.LernAuswertung) widgets.forEach(w => w.frage && window.LernAuswertung.melden(w.frage, w.auswerten().richtig, "probetest"));
-    const n = note(pt, Math.floor(punkte), max);
+    const pkt = widgets.reduce((s, w) => s + (w.frage ? PK.antwort(w.frage, w.auswerten().richtig, "probetest") : 0), 0);
+    const n = note(pt, Math.floor(punkte), max), frueher = fortschritt.tests.filter(t => (t.id || "") === (pt.id || "") && t.max === max);
+    PK.test(n, frueher.length > 0 && punkte > Math.max(...frueher.map(t => t.punkte)));
     fortschritt.tests.push({ ...(pt.id ? { id: pt.id } : {}), punkte, max, note: n, datum: new Date().toISOString() });
     fortschritt.tests = fortschritt.tests.slice(-20);
     sichern();
@@ -1029,7 +1037,7 @@
       h("article", { class: "card resultat" },
         h("p", { class: "muted" }, "Dein Resultat"),
         h("div", { class: "note-gross" }, `Note ${n.toFixed(2)}`),
-        h("p", {}, `${punkte} von ${max} Punkten`)),
+        h("p", {}, `${punkte} von ${max} Punkten`), pkt ? h("p", { class: "pk-stand" }, PK.text(pkt)) : null),
       h("div", { class: "row" },
         h("button", { class: "btn btn-primary", type: "button", onclick: () => probetestStart(pt) }, "Nochmals versuchen"),
         h("button", { class: "btn", type: "button", onclick: startseite }, "Zur Übersicht"))));
@@ -1037,6 +1045,7 @@
 
   // ---------- Start ----------
   document.getElementById("home-btn").addEventListener("click", () => { stoppeTimer(); if (window.LernSpiel) window.LernSpiel.stopp(); startseite(); });
+  PK.verbinden(zeige, startseite, () => { if (timerId) { if (!confirm("Probetest abbrechen?")) return false; stoppeTimer(); } if (window.LernSpiel) window.LernSpiel.stopp(); });
   if (!M) {
     zeige(h("div", { class: "hinweis-box" }, "Kein Lernmaterial gefunden. Prüfe die Datei inhalt/thema.js."));
     return;

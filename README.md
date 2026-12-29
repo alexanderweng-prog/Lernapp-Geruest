@@ -68,6 +68,10 @@ Wird die App mit einem Klassencode geöffnet (`…/?klasse=CODE`), meldet sie pr
 - Code: `auswertung.js`. Ziel ist eine Supabase-Datenbank; der eingetragene öffentliche Schlüssel erlaubt nur das Einfügen mit einem aktiven Klassencode, kein Lesen.
 - Klassencodes erstellt und auswertet die Lehrperson in der Planungs-App (Klasse → «Lern-App-Auswertung»).
 
+## Punkte, Pokale, Abzeichen
+
+`punkte.js`: 100 Punkte pro richtige Antwort bei «Lernen & Spielen», beim Üben und im Probetest dazu der Lern-Bonus (Standard 5 %, in der Planungs-App pro Klasse einstellbar oder ganz aus). Dieselbe Frage gibt am gleichen Tag nur noch rund 10 Punkte. Offene Fragen und die Spiele selbst geben keine. Alles bleibt auf dem Gerät, es wird nichts gesendet.
+
 ## Digitale Arbeitsblätter (optional)
 
 Auf der Seite einer Lektion (`unterricht.html`) sind auch normale Arbeitsblätter ausfüllbar: Das Blatt läuft in einem abgeschotteten Rahmen, `blaetter.js` speichert den Entwurf auf dem Gerät und sendet die Abgabe.
@@ -87,7 +91,7 @@ Online: https://alexanderweng-prog.github.io/Lernapp-Geruest/ – GitHub Pages b
 ## Aufbau der Inhalte
 
 Das Format gilt für das Gerüst in `inhalt/thema.js` und für die Inhalte aus Supabase (dort pro Lektion `kapitel`, `uebungen`, `sortieren`).
-Einen Probetest gibt es zurzeit nur, wenn er in `thema.js` steht; über die Planungs-App lässt er sich noch nicht freigeben.
+Probetests kommen aus der Planungs-App als `{ probetest: { id, titel, hinweis, minuten, fragen } }`, die Einstellung zu den Punkten als `{ punkte: { an, bonus } }`.
 
 ```
 titel, fach, stufe

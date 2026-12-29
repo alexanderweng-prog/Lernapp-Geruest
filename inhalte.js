@@ -5,11 +5,12 @@
    Zusammenführen wie im Workflow (lektion.mjs): Kapitel nach id, Karten nach Titel, Fragen nach Text, ohne Doppel. */
 (() => {
   "use strict";
-  const V = "27";
+  const V = "28";
   const A = window.LernAuswertung;
   const M = window.LERNINHALT;
   if (!M || !A) { window.LernInhalte = { version: V }; return; }
   const BASIS = JSON.parse(JSON.stringify({ kapitel: M.kapitel || [], uebungen: M.uebungen || [], sortieren: M.sortieren || [] }));
+  const BASIS_PUNKTE = M.punkte;
   const K_CACHE = "lernapp.inhalte.";
   const lies = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
   const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* voll oder gesperrt */ } };
@@ -21,10 +22,11 @@
   const titelSetzen = (t) => { const x = String(t || "").trim().slice(0, 60); if (x) M.klassenTitel = x; else delete M.klassenTitel; };
   function einbauen(zeilen, bereiche) {
     const m = JSON.parse(JSON.stringify(BASIS));
-    let neu = 0; const tests = [];
+    let neu = 0, pk; const tests = [];
     for (const z of zeilen || []) {
       const l0 = z && z.inhalt;
       // Probetest zu einer Prüfung: { probetest: { id, titel, hinweis, minuten, fragen } }
+      if (l0 && l0.punkte && typeof l0.punkte === "object") { pk = l0.punkte; continue; } // Einstellung zu Punkten und Pokalen
       const pt = l0 && l0.probetest;
       if (pt && pt.id && Array.isArray(pt.fragen) && pt.fragen.length && !window.Lernapp.pruefeMaterial({ ...M, ...BASIS, probetest: pt }).length) { tests.push({ ...pt, id: String(pt.id), minuten: Math.min(180, Math.max(1, Math.round(Number(pt.minuten) || 15))) }); continue; }
       if (!l0 || !l0.kapitel || !l0.kapitel.titel) continue;
@@ -54,7 +56,7 @@
     }
     // Aktuell / Repetition pro Kapitel, wie in der Planungs-App eingestellt
     for (const k of m.kapitel) { const b = bereiche && bereiche[k.id]; if (b === "repetition") k.bereich = "repetition"; else if (b === "aktuell") delete k.bereich; }
-    M.kapitel = m.kapitel; M.uebungen = m.uebungen; M.sortieren = m.sortieren; M.probetests = tests;
+    M.kapitel = m.kapitel; M.uebungen = m.uebungen; M.sortieren = m.sortieren; M.probetests = tests; M.punkte = pk || BASIS_PUNKTE;
     return neu;
   }
 
