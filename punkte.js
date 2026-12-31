@@ -149,5 +149,5 @@
         h("li", {}, "Offene Fragen und die Spiele selbst geben keine Punkte. Mit Spielen sammelst du Rekorde und Abzeichen.")),
         h("p", { class: "muted" }, "Punkte und Abzeichen sind nur auf diesem Gerät gespeichert. Niemand sonst sieht sie."))));
   }
-  window.LernPunkte = { antwort, karte, uebung, test, spiel, startkarte, tagKarte, tagPlus, look, anzeigen, text: (n) => n ? `+${zahl(n)} Punkte ⭐ ` : "", verbinden: (zeige, start, hund, vorher) => { hundDa = hund; auf = () => { if (vorher() !== false) seite(zeige, start); }; aufHund = () => hundSeite(zeige, start); anzeigen(); }, version: "31" };
+  window.LernPunkte = { antwort, karte, uebung, test, spiel, startkarte, tagKarte, tagPlus, look, anzeigen, text: (n) => n ? `+${zahl(n)} Punkte ⭐ ` : "", verbinden: (zeige, start, hund, vorher) => { hundDa = hund; auf = () => { if (vorher() !== false) seite(zeige, start); }; aufHund = () => hundSeite(zeige, start); anzeigen(); }, version: "32" };
 })();

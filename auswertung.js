@@ -83,5 +83,5 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hinweis); else hinweis();
 
-  window.LernAuswertung = { melden, senden, aktiv, code, klassen, klasseMerken, klasseWeg, cfg, version: "31" };
+  window.LernAuswertung = { melden, senden, aktiv, code, klassen, klasseMerken, klasseWeg, cfg, version: "32" };
 })();

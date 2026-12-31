@@ -43,5 +43,5 @@
       ${z("brille")}<path d="M62 32 Q46 34 50 64 Q60 62 67 43 Z" fill="${o}"/>${z("hut")}</svg>`;
   }
   const neu = (vorher, jetzt) => Object.values(TEILE).flatMap(t => t.wahl).filter(w => w[2] > vorher && w[2] <= jetzt).map(w => w[1]);
-  window.LernHund = { TEILE, look, svg, neu, version: "31" };
+  window.LernHund = { TEILE, look, svg, neu, version: "32" };
 })();

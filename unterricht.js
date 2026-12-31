@@ -4,7 +4,7 @@
    mit einer zufälligen Kennung pro Blatt an die Lehrperson (blaetter.js, zwischenstand). */
 (() => {
   "use strict";
-  const V = "31";
+  const V = "32";
   const { h } = window.Lernapp, B = window.LernBlaetter;
   const CODE_RE = /^u-[a-z0-9]{10,24}$/, K_LETZTE = "lernapp.unterricht.letzte";
   const app = document.getElementById("app"), netz = document.getElementById("un-netz"), meldung = document.getElementById("un-meldung");
@@ -80,6 +80,9 @@
     // Bilder einsetzen (jedes Bild ist nur einmal übertragen)
     let html = String(r.html || "");
     for (const [k, v] of Object.entries(r.bilder || {})) if (/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v)) html = html.split("@@" + k + "@@").join(v);
+    // Früher freigegebene Blätter enthalten noch Punkte bei den Aufgaben
+    if (!B.mitPunkten(t.titel)) html = html.replace(/(<h3><b>Aufgabe \d+<\/b>) ?<span>(?:<[^>]*>)*\([\d.,]+ Punkte?\)(?:<\/[^>]*>)*<\/span>(?=<\/h3>)/g, "$1");
+    if (r.blatt) r.blatt.titel = r.blatt.titel || t.titel;
     document.body.classList.add("un-voll");
     if (mitschau) html = html.replace(/<\/body>/i, () => LENKER + "</body>");
     // Eigener abgeschotteter Rahmen: kein Zugriff auf diese Seite oder ihren Speicher

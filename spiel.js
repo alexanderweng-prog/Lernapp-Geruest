@@ -888,5 +888,5 @@
     });
   }
 
-  window.LernSpiel = { starte, flug, faenger, jagd, turm, sortieren, stopp, version: "31" };
+  window.LernSpiel = { starte, flug, faenger, jagd, turm, sortieren, stopp, version: "32" };
 })();

@@ -4,7 +4,7 @@
    Auf der Seite einer Lektion gehen zusätzlich Zwischenstände an die Lehrperson (Live-Statistik), siehe zwischenstand(). */
 (() => {
   "use strict";
-  const V = "31";
+  const V = "32";
   const A = () => window.LernAuswertung;
   const L = () => window.Lernapp;
   const K_ENTWURF = "lernapp.blatt.entwurf.", K_FERTIG = "lernapp.blatt.fertig";
@@ -22,6 +22,9 @@
   // ---------- Bewertung (gleiche Regeln wie in der Planungs-App) ----------
   const norm = (s) => String(s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
   const zahl = (s) => { const t = String(s ?? "").replace(/['’\s]/g, "").replace(",", "."); return t === "" ? NaN : Number(t); };
+  // Punkte sehen die Lernenden nur bei Prüfungen und Probeprüfungen, erkannt am Titel (gleiche Regel wie in der Planungs-App). Gerechnet wird immer mit Punkten.
+  const mitPunkten = (titel) => /prüfung|probetest|\btest\b|lernkontrolle/i.test(String(titel || "").replace(/überprüfung|prüfungsvorbereitung|vorbereitung (auf|für) (die |eine )?(prüfung|lernkontrolle|test)/gi, ""));
+  const wieGut = (r, pkt) => pkt ? `${r.p} von ${r.max} P` : r.p === r.max ? "Richtig" : r.p > 0 ? "Teilweise richtig" : "Noch nicht richtig";
   function maxPunkte(a) { return a.punkte || (a.typ === "zuordnen" ? (a.links || []).length : a.typ === "luecke" ? Math.max(1, (a.teile || []).length - 1) : 1); }
   function bewerte(a, l, x) {
     const max = maxPunkte(a);
@@ -127,7 +130,7 @@
     const meldung = h("p", { class: "lp-meldung", role: "alert" });
 
     const knoten = b.aufgaben.map((a, i) => h("article", { class: "card" },
-      h("div", { class: "frage-kopf" }, h("span", {}, `Aufgabe ${i + 1}`), h("span", {}, `${maxPunkte(a)} P`)),
+      h("div", { class: "frage-kopf" }, h("span", {}, `Aufgabe ${i + 1}`), mitPunkten(b.titel) ? h("span", {}, `${maxPunkte(a)} P`) : null),
       h("p", { class: "frage-text" }, a.frage || ""),
       eingabe(a, i, antworten, sichern)));
 
@@ -218,17 +221,17 @@
       ctx.sprechblase ? ctx.sprechblase("Abgegeben! Danke.", { hopp: true }) : null, h("h1", {}, b.titel)];
     if (!loesungen) teile.push(h("p", { class: "card" }, "Deine Antworten sind bei deiner Lehrperson. Sie bespricht das Arbeitsblatt mit der Klasse."));
     else {
-      let p = 0, max = 0, offen = 0;
+      let p = 0, max = 0, offen = 0, gut = 0; const pkt = mitPunkten(b.titel);
       const karten = b.aufgaben.map((a, i) => {
         const r = bewerte(a, loesungen[i], antworten[i]); max += r.max;
-        if (r.offen) offen++; else p += r.p;
+        if (r.offen) offen++; else { p += r.p; if (r.p === r.max) gut++; }
         return h("article", { class: "card blatt-loesung " + (r.offen ? "" : r.p === r.max ? "ok" : "nok") },
-          h("div", { class: "frage-kopf" }, h("span", {}, `Aufgabe ${i + 1}`), h("span", {}, r.offen ? `${r.max} P · bewertet deine Lehrperson` : `${r.p} von ${r.max} P`)),
+          h("div", { class: "frage-kopf" }, h("span", {}, `Aufgabe ${i + 1}`), h("span", {}, r.offen ? (pkt ? `${r.max} P · bewertet deine Lehrperson` : "Bewertet deine Lehrperson") : wieGut(r, pkt))),
           h("p", { class: "frage-text" }, a.frage || ""),
           h("p", {}, h("strong", {}, r.offen ? "Musterlösung: " : "Lösung: "), loesungText(a, loesungen[i])));
       });
       teile.push(h("article", { class: "card resultat" }, h("p", { class: "muted" }, "Automatisch korrigiert"),
-        h("div", { class: "note-gross" }, `${p} von ${max - b.aufgaben.filter(a => a.typ === "offen").reduce((s, a) => s + maxPunkte(a), 0)} P`),
+        h("div", { class: "note-gross" }, pkt ? `${p} von ${max - b.aufgaben.filter(a => a.typ === "offen").reduce((s, a) => s + maxPunkte(a), 0)} P` : `${gut} von ${b.aufgaben.length - offen} richtig`),
         offen ? h("p", {}, `Dazu ${offen} offene ${offen === 1 ? "Aufgabe" : "Aufgaben"}, die deine Lehrperson bewertet.`) : null), ...karten);
     }
     if (ctx.folge) teile.push(h("div", { class: "row" }, andereStufe(ctx, n => `Weiter mit «${n}»`, "btn-primary")));
@@ -270,7 +273,7 @@
     const ich = mat = { sendet: false };
     const live = zwischenstand(b, code), sichern = () => schreib(key, s), kreuzeSenden = kreuzSender(b, code, s, sichern);
     const rueck = () => s.ab && s.ab.l && b.aufgaben.map((a, i) => { const l = s.ab.l[i], r = bewerte(a, l, s.a[i]), t = loesungText(a, l);
-      return { art: r.offen ? "" : r.p === r.max ? "ok" : "nok", text: (r.offen ? "Bewertet deine Lehrperson." : `${r.p} von ${r.max} P`) + (t ? `\n${r.offen ? "Musterlösung" : "Lösung"}: ${t}` : "") }; });
+      return { art: r.offen ? "" : r.p === r.max ? "ok" : "nok", text: (r.offen ? "Bewertet deine Lehrperson." : wieGut(r, mitPunkten(b.titel))) + (t ? `\n${r.offen ? "Musterlösung" : "Lösung"}: ${t}` : "") }; });
     const zeigen = (mehr) => rahmen.contentWindow && rahmen.contentWindow.postMessage({ blatt: 1, zu: !!s.ab || ich.sendet, text: ich.sendet ? "Wird gesendet …" : s.ab ? "Abgegeben ✓" : "Abgeben", rueck: rueck(), ...mehr }, "*");
     const knopf = L().h("button", { class: "btn btn-primary", type: "button" });
     // Platz für die Wahl des Folgeblatts, sichtbar sobald abgegeben ist
@@ -307,5 +310,5 @@
   addEventListener("message", (ev) => { if (mat) mat.empfang(ev); });
   const materialEnde = () => { mat = null; };
 
-  window.LernBlaetter = { folgeblatt, karte, material, materialEnde, blatt, rpc, bewerte, version: V };
+  window.LernBlaetter = { mitPunkten, folgeblatt, karte, material, materialEnde, blatt, rpc, bewerte, version: V };
 })();
